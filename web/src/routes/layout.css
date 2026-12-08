@@ -33,10 +33,22 @@
 	--color-fat: var(--fat);
 }
 
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--ring-over: #a98bff;
+	}
+}
+
+:root[data-theme='dark'] {
+	--ring-over: #a98bff;
+}
+
 :root {
 	--scrim: rgba(43, 34, 64, 0.4);
 	/* energy's colour beside Burrow's protein, carbs and fat: the flame in Bao's tomato */
 	--energy: var(--tomato);
+	/* the stripes a ring laps round in past its target: a grape that stands out against tomato, sky, sunny and mint */
+	--ring-over: #7b4fd0;
 	/* the floating nav: 54px items + 12px padding + 4px outline */
 	--nav-h: 70px;
 	--nav-gap: 12px;
@@ -133,11 +145,6 @@ textarea {
 	/* Burrow's .bh-num is the macro cell now (Macros), so Bao's tabular figures use .tabular. */
 	.tabular {
 		font-variant-numeric: tabular-nums;
-	}
-
-	/* A meter's "12 g over" is a Fact after its label, spaced like Burrow spaces the tag it replaces. */
-	.bh-meter__label .bh-fact {
-		margin-left: var(--space-1);
 	}
 
 	/* Let fields shrink inside grids and flex rows (inputs otherwise keep their 20-character width). */
@@ -283,7 +290,8 @@ textarea {
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* Bao's ring (lib/burrow/Ring.svelte): a flower outlined like a sticker, filled round in a nutrient's colour. */
+	/* Bao's ring (lib/burrow/Ring.svelte): outlined like a sticker, in a nutrient's own shape and colour. Past the
+	   target the fill laps round again in stripes of the over colour, which stands out against all four. */
 	.mk-ring {
 		position: relative;
 		display: inline-grid;
@@ -330,8 +338,26 @@ textarea {
 		text-align: center;
 	}
 
-	.mk-ring__center .mk-nutrient {
-		margin: 0;
+	.mk-ring__num {
+		font: 600 20px/24px var(--font-display);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+
+	.mk-ring__of {
+		font: 400 11px/14px var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	.mk-ring-cell--big .mk-ring__num {
+		font-size: 40px;
+		line-height: 44px;
+	}
+
+	.mk-ring-cell--big .mk-ring__of {
+		font-size: 13px;
+		line-height: 18px;
 	}
 
 	/* Macros: a ring each for protein, carbs and fat, its symbol inside, its name and what's left under it. */
@@ -345,34 +371,25 @@ textarea {
 		display: grid;
 		justify-items: center;
 		align-content: start;
+		gap: var(--space-1);
 		min-width: 0;
 		text-align: center;
 	}
 
 	.mk-ring-cell .mk-ring {
-		margin-bottom: var(--space-2);
+		margin-bottom: var(--space-1);
 	}
 
 	.mk-ring-cell__name {
+		display: inline-flex;
+		align-items: center;
 		font: 600 14px/20px var(--font-sans);
 		color: var(--ink);
 	}
 
-	.mk-ring-cell__left {
-		font: 400 13px/18px var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
-		white-space: nowrap;
-	}
-
-	.mk-ring-cell__left.is-over {
-		color: var(--tomato-text);
-		font-weight: 600;
-	}
-
-	.mk-ring-cell__left.is-good {
-		color: var(--mint-text);
-		font-weight: 600;
+	.mk-ring-cell--big .mk-ring-cell__name {
+		font-size: 16px;
+		line-height: 22px;
 	}
 
 	.mk-link {
@@ -689,21 +706,11 @@ textarea {
 	}
 }
 
-/* Motion. A screen's cards rise in one after another, bars grow, the sunflower opens, meters fill and numbers
+/* Motion. A screen's cards rise in one after another, bars grow, rings fill round and numbers
    count up (warren/web's Count); things move when they change, and the habitats have a little life in them. Svelte
    transitions for things added and removed later, gestures and screen changes come from warren/web (its motion.css
    is imported above; +layout.svelte runs the screen changes). Everything that moves sits behind no-preference: reduced motion gets none of it. */
 @layer components {
-	/* Widths through custom properties, so the motion below can start them at zero. */
-	.bh-meter__fill,
-	.bh-meter__extra {
-		width: var(--w);
-	}
-
-	.bh-meter__cap {
-		left: var(--w);
-	}
-
 	/* History's split of calories between the macros */
 	.mk-split {
 		flex: var(--grow) 0 0;
@@ -886,30 +893,6 @@ textarea {
 			}
 		}
 
-		/* Meters fill from empty, the sunflower at the end rolling along; past the target the stripes follow on. */
-		.bh-meter__extra {
-			transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s;
-		}
-
-		.bh-meter__cap svg {
-			rotate: calc(var(--p) * 1.5turn);
-			transition: rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-		}
-
-		@starting-style {
-			:is(.bh-meter__fill, .bh-meter__extra):not(.mk-returned *) {
-				width: 0;
-			}
-
-			.bh-meter__cap:not(.mk-returned *) {
-				left: 0;
-			}
-
-			.bh-meter__cap:not(.mk-returned *) svg {
-				rotate: 0turn;
-			}
-		}
-
 		.mk-split {
 			transition: flex-grow 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
 		}
@@ -1073,13 +1056,6 @@ textarea {
 		}
 	}
 
-	/* Burrow's own reduced-motion list leaves out the meter's sunflower cap. */
-	@media (prefers-reduced-motion: reduce) {
-		.bh-meter__cap {
-			transition: none;
-		}
-	}
-
 	@keyframes mk-rise {
 		from {
 			opacity: 0;
@@ -1151,14 +1127,6 @@ textarea {
 	@keyframes mk-peek-up {
 		from {
 			translate: 0 60%;
-		}
-	}
-
-	@keyframes mk-bloom {
-		from {
-			opacity: 0;
-			scale: 0.4;
-			rotate: -90deg;
 		}
 	}
 
