@@ -329,9 +329,10 @@ textarea {
 		stroke-dasharray: var(--p) 100;
 	}
 
+	/* Placed at the middle of the outline's area (a drop's is low), by Ring. */
 	.mk-ring__center {
 		position: absolute;
-		inset: 0;
+		translate: -50% -50%;
 		display: grid;
 		place-content: center;
 		justify-items: center;
