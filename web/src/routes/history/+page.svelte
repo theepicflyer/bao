@@ -93,6 +93,7 @@
 		<MacrosCard
 			title="Average macros"
 			note="A day, over logged days"
+			average
 			protein={avg('protein_g')}
 			carbs={avg('carb_g')}
 			fat={avg('fat_g')}

@@ -283,6 +283,98 @@ textarea {
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* Bao's ring (lib/burrow/Ring.svelte): a flower outlined like a sticker, filled round in a nutrient's colour. */
+	.mk-ring {
+		position: relative;
+		display: inline-grid;
+		place-items: center;
+		width: var(--ring-size);
+		height: var(--ring-size);
+		flex: none;
+	}
+
+	.mk-ring > svg {
+		display: block;
+		overflow: visible;
+	}
+
+	.mk-ring > svg > path {
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.mk-ring__edge {
+		stroke: var(--outline);
+	}
+
+	.mk-ring__track {
+		stroke: var(--surface-sunk);
+	}
+
+	.mk-ring__fill {
+		stroke: var(--ring);
+	}
+
+	.mk-ring__fill,
+	.mk-ring__over {
+		stroke-dasharray: var(--p) 100;
+	}
+
+	.mk-ring__center {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		text-align: center;
+	}
+
+	.mk-ring__center .mk-nutrient {
+		margin: 0;
+	}
+
+	/* Macros: a ring each for protein, carbs and fat, its symbol inside, its name and what's left under it. */
+	.mk-rings {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-2);
+	}
+
+	.mk-ring-cell {
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		min-width: 0;
+		text-align: center;
+	}
+
+	.mk-ring-cell .mk-ring {
+		margin-bottom: var(--space-2);
+	}
+
+	.mk-ring-cell__name {
+		font: 600 14px/20px var(--font-sans);
+		color: var(--ink);
+	}
+
+	.mk-ring-cell__left {
+		font: 400 13px/18px var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+		white-space: nowrap;
+	}
+
+	.mk-ring-cell__left.is-over {
+		color: var(--tomato-text);
+		font-weight: 600;
+	}
+
+	.mk-ring-cell__left.is-good {
+		color: var(--mint-text);
+		font-weight: 600;
+	}
+
 	.mk-link {
 		color: var(--sky-text);
 		font-weight: 600;
@@ -779,18 +871,18 @@ textarea {
 			transition: opacity 0.25s ease;
 		}
 
-		/* The sunflower opens, then its petals light up one by one round to the share eaten. */
-		.bh-ring--sunflower svg {
-			animation: mk-bloom 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+		/* Rings fill round from the top; past the target the stripes lap round after. */
+		.mk-ring__fill {
+			transition: stroke-dasharray 0.8s cubic-bezier(0.34, 1.2, 0.64, 1) 0.15s;
 		}
 
-		.bh-petal {
-			transition: fill 0.3s ease calc(250ms + var(--i) * 28ms);
+		.mk-ring__over {
+			transition: stroke-dasharray 0.5s cubic-bezier(0.34, 1.2, 0.64, 1) 0.9s;
 		}
 
 		@starting-style {
-			.bh-petal.is-on:not(.mk-returned *) {
-				fill: var(--sunny-soft);
+			:is(.mk-ring__fill, .mk-ring__over):not(.mk-returned *) {
+				stroke-dasharray: 0 100;
 			}
 		}
 
@@ -967,7 +1059,6 @@ textarea {
 				.bh-trail__step,
 				.bh-peek__animal,
 				.bh-peek__paws,
-				.bh-ring--sunflower svg,
 				.mk-bar,
 				.mk-bar-dot,
 				.mk-draw,

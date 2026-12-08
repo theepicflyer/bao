@@ -13,9 +13,9 @@
 	const over = $derived(remaining != null && remaining < 0);
 </script>
 
-<!-- the sunflower: a petal opens for each share of the target eaten; the middle shows what's left -->
+<!-- the day's calories: a flower that fills round to the target; the middle shows what's left -->
 <div class="grid justify-items-center pt-3">
-	<Ring value={eaten} max={target} label="Calories">
+	<Ring value={eaten} max={target} size={208} stroke={20} color="energy" label="Calories: {kcal(eaten)} of {target ? kcal(target) : 'no'} kcal target">
 		{#if remaining != null}
 			<span class="mk-hero"><Count value={Math.abs(remaining)} format={kcal} /></span>
 			<span class="small">{over ? 'kcal over' : 'kcal left'}</span>
@@ -24,7 +24,7 @@
 			<span class="small">kcal eaten</span>
 		{/if}
 	</Ring>
-	<div class="mt-2 flex justify-center">
+	<div class="mt-3 flex justify-center">
 		{#if target != null}
 			<Fact large tone={over ? 'out' : undefined} after="of {kcal(target)} kcal eaten"><Count value={eaten} format={kcal} /></Fact>
 		{:else}
