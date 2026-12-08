@@ -1,5 +1,6 @@
 <script lang="ts">
 	import NutrientIcon, { type Nutrient } from '../components/NutrientIcon.svelte';
+	import Fact from './Fact.svelte';
 	import { Count } from 'warren/web';
 	import { Trace, type TraceName } from 'warren/burrow';
 
@@ -41,9 +42,7 @@
 <div class="bh-meter {over ? 'is-over' : ''}" style="--meter: var(--{color}); --meter-soft: var(--{color}-soft)">
 	<div class="bh-meter__top">
 		<span class="bh-meter__label"
-			>{#if nutrient}<NutrientIcon kind={nutrient} size={14} />{/if}{label}{#if over && target}<span
-					class="bh-tag {overIsGood ? 'bh-tag--in' : 'bh-tag--over'}">{Math.round(v - target)} {unit} over</span
-				>{:else if !target}<span class="bh-tag">No target</span>{/if}</span
+			>{#if nutrient}<NutrientIcon kind={nutrient} size={14} />{/if}{label}{#if over && target}<Fact tone={overIsGood ? 'in' : 'out'} value="{Math.round(v - target)} {unit}" after="over" />{:else if !target}<span class="bh-tag">No target</span>{/if}</span
 		>
 		<span class="bh-meter__value"><Count value={v} />{target ? ` / ${Math.round(target)}` : ''} {unit}</span>
 	</div>

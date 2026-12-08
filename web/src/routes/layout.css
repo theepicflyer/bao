@@ -135,6 +135,11 @@ textarea {
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* A meter's "12 g over" is a Fact after its label, spaced like Burrow spaces the tag it replaces. */
+	.bh-meter__label .bh-fact {
+		margin-left: var(--space-1);
+	}
+
 	/* Let fields shrink inside grids and flex rows (inputs otherwise keep their 20-character width). */
 	.bh-field {
 		min-width: 0;

@@ -2,6 +2,7 @@
 	import BarChart from './BarChart.svelte';
 	import NutrientIcon from './NutrientIcon.svelte';
 	import Icon from '../burrow/Icon.svelte';
+	import Fact from '../burrow/Fact.svelte';
 	import type { HistoryDay, Targets } from '../types.ts';
 	import { grams } from '../format.ts';
 	import { dayAxisLabel, loggedAverage, shortDate } from '../history.ts';
@@ -43,7 +44,7 @@
 						{:else}
 							<b class="text-ink">{grams(loggedAverage(days, m.key))} g</b> average
 						{/if}
-						{#if target}<span class="bh-tag ml-1">Target {grams(target)} g</span>{/if}
+						{#if target}<span class="ml-2"><Fact before="target" value="{grams(target)} g" /></span>{/if}
 					</span>
 				</div>
 				<BarChart

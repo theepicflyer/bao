@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Ring from '../burrow/Ring.svelte';
+	import Fact from '../burrow/Fact.svelte';
 	import { Count } from 'warren/web';
 	import type { Nutrients, Targets } from '../types.ts';
 	import { kcal } from '../format.ts';
@@ -25,7 +26,7 @@
 	</Ring>
 	<div class="mt-2 flex justify-center">
 		{#if target != null}
-			<span class="bh-tag bh-tag--lg"><Count value={eaten} format={kcal} /><span class="font-normal text-ink-muted">of {kcal(target)} kcal eaten</span></span>
+			<Fact large tone={over ? 'out' : undefined} after="of {kcal(target)} kcal eaten"><Count value={eaten} format={kcal} /></Fact>
 		{:else}
 			<a class="bh-btn wn-press bh-btn--secondary bh-btn--sm" href="/settings">Set a daily target</a>
 		{/if}
