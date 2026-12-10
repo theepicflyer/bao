@@ -3,7 +3,7 @@
 
 	/* Each nutrient's ring has its own outline, so the four tell apart at a glance: calories a scalloped flower,
 	   protein a rounded square, carbs a rounded triangle and fat a drop, like its symbol. Outlines are drawn at unit
-	   size, from the top and clockwise, then fitted to the ring. Two candidate sets while one is chosen. */
+	   size, from the top and clockwise, then fitted to the ring. */
 	type Point = [number, number];
 	const TAU = Math.PI * 2;
 
@@ -43,16 +43,6 @@
 		return points;
 	}
 
-	function squircle(power: number): Point[] {
-		const points: Point[] = [];
-		for (let i = 0; i < 360; i++) {
-			const t = (i / 360) * TAU;
-			const [s, c] = [Math.sin(t), Math.cos(t)];
-			points.push([Math.sign(s) * Math.abs(s) ** (2 / power), -Math.sign(c) * Math.abs(c) ** (2 / power)]);
-		}
-		return points;
-	}
-
 	/** A drop, its point at the top. */
 	function drop(): Point[] {
 		const points: Point[] = [];
@@ -64,21 +54,12 @@
 	}
 
 	type Outline = { points: Point[]; scale?: number };
-	const SETS: Record<string, Record<Nutrient, Outline>> = {
-		shapes: {
-			energy: { points: flower(10, 0.085) },
-			protein: { points: polygon(4, 0.42, Math.PI / 4), scale: 0.93 },
-			carbs: { points: polygon(3, 0.4) },
-			fat: { points: drop() }
-		},
-		soft: {
-			energy: { points: flower(10, 0.085) },
-			protein: { points: squircle(4.5), scale: 0.92 },
-			carbs: { points: polygon(6, 0.3), scale: 0.97 },
-			fat: { points: drop() }
-		}
+	const OUTLINES: Record<Nutrient, Outline> = {
+		energy: { points: flower(10, 0.085) },
+		protein: { points: polygon(4, 0.42, Math.PI / 4), scale: 0.93 },
+		carbs: { points: polygon(3, 0.4) },
+		fat: { points: drop() }
 	};
-	export const SET: keyof typeof SETS = 'shapes';
 
 	type Shape = { d: string; cx: number; cy: number };
 	const shapes = new Map<string, Shape>();
@@ -89,7 +70,7 @@
 		const key = `${kind}:${size}:${stroke}`;
 		let shape = shapes.get(key);
 		if (shape) return shape;
-		const { points, scale = 1 } = SETS[SET][kind];
+		const { points, scale = 1 } = OUTLINES[kind];
 		let top = 0;
 		points.forEach(([x, y], i) => {
 			const [tx, ty] = points[top];
@@ -125,7 +106,7 @@
 
 	/*
 	 * Bao's ring: outlined like a sticker, in the nutrient's own shape and colour, filling clockwise from the top; a
-	 * full trace is the target. Past it, the fill laps round again shaded with the over colour's stripes.
+	 * full trace is the target. Past it, a second lap goes round on top in the over colour.
 	 */
 	let {
 		value,
@@ -145,7 +126,6 @@
 		children?: Snippet;
 	} = $props();
 
-	const id = $props.id();
 	const shape = $derived(outline(kind, size, stroke));
 	const d = $derived(shape.d);
 	const target = $derived(max != null && max > 0 ? max : null);
@@ -164,16 +144,10 @@
 	aria-valuenow={Math.round(value || 0)}
 >
 	<svg viewBox="0 0 {size} {size}" width={size} height={size} aria-hidden="true">
-		<defs>
-			<pattern id="{id}-over" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-				<rect width="7" height="7" style="fill: var(--ring)" />
-				<rect width="3.5" height="7" style="fill: var(--ring-over)" />
-			</pattern>
-		</defs>
 		<path class="mk-ring__edge" {d} stroke-width={stroke + 4} />
 		<path class="mk-ring__track" {d} stroke-width={stroke} />
 		{#if fill > 0}<path class="mk-ring__fill" {d} stroke-width={stroke} pathLength="100" style="--p: {fill}" />{/if}
-		{#if over > 0}<path class="mk-ring__over" {d} stroke-width={stroke} pathLength="100" style="--p: {over}; stroke: url(#{id}-over)" />{/if}
+		{#if over > 0}<path class="mk-ring__over" {d} stroke-width={stroke} pathLength="100" style="--p: {over}" />{/if}
 	</svg>
 	{#if children}<div class="mk-ring__center" style="left: {shape.cx}px; top: {shape.cy}px">{@render children()}</div>{/if}
 </div>
