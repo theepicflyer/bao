@@ -250,7 +250,7 @@ export function routes(api: Hono<AppEnv>, ctx: AppContext, referenceDir: string)
 
   api.get("/foods/search", (c) => {
     const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 20) || 20, 1), 50);
-    const hits = foodSvc.search(db, c.req.query("q") ?? "", limit);
+    const hits = foodSvc.search(db, c.req.query("q") ?? "", limit, undefined, c.var.user.id);
     return c.json({ results: hits.map((h) => foodOut(h.food)) });
   });
 

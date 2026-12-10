@@ -147,7 +147,7 @@ const agentTools: Tool[] = [
     run(ctx, args) {
       const out: string[] = [];
       for (const q of args.queries) {
-        const hits = foodSvc.search(ctx.db, q, args.limit);
+        const hits = foodSvc.search(ctx.db, q, args.limit, undefined, ctx.user.id);
         out.push(`"${q}":`);
         if (!hits.length) out.push("  (no matches)");
         for (const h of hits) {
@@ -572,7 +572,7 @@ function mcpTools(timezone: string): Tool[] {
       writes: false,
       expose: ["mcp"],
       run: (ctx, args) => ({
-        results: foodSvc.search(ctx.db, args.query, args.limit).map((h) => foodOut(h.food)),
+        results: foodSvc.search(ctx.db, args.query, args.limit, undefined, ctx.user.id).map((h) => foodOut(h.food)),
       }),
     }),
 
