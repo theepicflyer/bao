@@ -20,7 +20,7 @@
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.18",
-    "warren": "github:theepicflyer/warren#f6793ef22326c9381addbe3d7820523c140168dc",
+    "warren": "github:theepicflyer/warren#baf9ac43d108efc83d0a0b737f839f249554c092",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -31,7 +31,7 @@ You host it yourself. It runs as one Docker container, and you install it on you
 - **History.** Averages, daily calories against your target, macros per day and where your calories come from. On a laptop it spreads out into a dashboard covering 14, 30 or 90 days.
 - **Optional: connect it to Claude.** A read-only connector lets an assistant on claude.ai read your log and targets, for example to review your week.
 
-The look comes from Burrow, a small design system shared with the household's other apps: plain cards and numbers, with Bao the hamster and friends living around them. The day's calories are a sunflower that opens a petal at a time. It follows your phone's light or dark mode.
+The look comes from Burrow, a small design system shared with the household's other apps: plain cards and numbers, with Bao the hamster and friends living around them. The day's calories are a big flower-shaped ring, with protein, carbs and fat as a square, a triangle and a drop under it; each fills round as you eat, and goes round again in purple past its target. It follows your phone's light or dark mode.
 
 ## How good is the assistant?
 

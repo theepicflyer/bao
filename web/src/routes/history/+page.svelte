@@ -126,7 +126,7 @@
 				{#each parts as p (p.label)}
 					<div>
 						<div class="label"><NutrientIcon kind={p.kind} size={14} />{p.label}</div>
-						<!-- the share, then the target's share, as a meter shows value / target -->
+						<!-- the share, then the target's share: value / target -->
 						<div class="body-strong tabular mt-0.5">
 							<Count value={(p.kcal / total) * 100} />%{#if targetTotal > 0}<span class="small font-normal text-ink-muted">{` / ${Math.round((p.target / targetTotal) * 100)}%`}</span>{/if}
 						</div>

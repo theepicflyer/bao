@@ -33,22 +33,10 @@
 	--color-fat: var(--fat);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) {
-		--ring-over: #a98bff;
-	}
-}
-
-:root[data-theme='dark'] {
-	--ring-over: #a98bff;
-}
-
 :root {
 	--scrim: rgba(43, 34, 64, 0.4);
 	/* energy's colour beside Burrow's protein, carbs and fat: the flame in Bao's tomato */
 	--energy: var(--tomato);
-	/* the lap a ring goes round in past its target: a grape that stands out against tomato, sky, sunny and mint */
-	--ring-over: #7b4fd0;
 	/* the floating nav: 54px items + 12px padding + 4px outline */
 	--nav-h: 70px;
 	--nav-gap: 12px;
@@ -291,7 +279,7 @@ textarea {
 	}
 
 	/* Bao's ring (lib/burrow/Ring.svelte): outlined like a sticker, in a nutrient's own shape and colour. Past the
-	   target a second lap goes round in the over colour, which stands out against all four. */
+	   target a second lap goes round in Burrow's macro-over (grape), which stands out against all four. */
 	.mk-ring {
 		position: relative;
 		display: inline-grid;
@@ -325,7 +313,7 @@ textarea {
 	}
 
 	.mk-ring__over {
-		stroke: var(--ring-over);
+		stroke: var(--macro-over);
 	}
 
 	.mk-ring__fill,
