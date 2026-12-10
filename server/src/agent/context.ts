@@ -11,21 +11,29 @@ import { entryPhotos, recentExchanges } from "./recall.js";
 
 const num = (value: number | null): string => (value === null ? "?" : value.toFixed(0));
 
+/**
+ * Text a person typed, as the model reads it: one line, bounded, and unable to close or open a
+ * tag such as </context>. Food names and labels are shared, so one person's words reach the other
+ * person's agent; this keeps them reading as data. Ordinary names pass through unchanged.
+ */
+const flat = (text: string, max = foodSvc.NAME_MAX): string =>
+  foodSvc.plainText(text, max).replace(/</g, "‹").replace(/>/g, "›");
+
 function servingsText(food: Food): string {
   if (!food.servings.length) return "no servings (use grams)";
   return food.servings
     .map((s) => {
       const kcal = food.kcal === null ? null : (food.kcal * s.grams) / 100;
-      return `${s.label}=${g(s.grams)}g (${num(kcal)} kcal)${s.default ? "*" : ""}`;
+      return `${flat(s.label, 60)}=${g(s.grams)}g (${num(kcal)} kcal)${s.default ? "*" : ""}`;
     })
     .join(", ");
 }
 
 export function foodLine(food: Food): string {
-  const brand = food.brand ? ` (${food.brand})` : "";
-  const aliases = food.aliases.length ? ` · aliases: ${food.aliases.join(", ")}` : "";
+  const brand = food.brand ? ` (${flat(food.brand, 80)})` : "";
+  const aliases = food.aliases.length ? ` · aliases: ${food.aliases.map((a) => flat(a, 80)).join(", ")}` : "";
   return (
-    `#${food.id} ${food.name}${brand} [${foodSvc.SOURCE_LABEL[food.source]}] ` +
+    `#${food.id} ${flat(food.name)}${brand} [${foodSvc.SOURCE_LABEL[food.source]}] ` +
     `${num(food.kcal)} kcal/100g, P${num(food.protein_g)} C${num(food.carb_g)} ` +
     `F${num(food.fat_g)} · servings: ${servingsText(food)}${aliases}`
   );
@@ -33,10 +41,10 @@ export function foodLine(food: Food): string {
 
 /** An entry in one line; `photo` marks one that view_photos can show. */
 export function entryLine(entry: Entry, photo = false): string {
-  const portion = foodSvc.describePortion(entry.servings, entry.serving_label, entry.grams);
-  const note = entry.note?.trim() ? ` — note: ${entry.note.trim().slice(0, 160)}` : "";
+  const portion = flat(foodSvc.describePortion(entry.servings, entry.serving_label, entry.grams), 120);
+  const note = entry.note?.trim() ? ` — note: ${flat(entry.note, 160)}` : "";
   return (
-    `#${entry.id} ${entry.meal}: ${entry.name}${entry.is_estimate ? " (estimate)" : ""}${photo ? " (photo)" : ""} — ` +
+    `#${entry.id} ${entry.meal}: ${flat(entry.name)}${entry.is_estimate ? " (estimate)" : ""}${photo ? " (photo)" : ""} — ` +
     `${portion || "portion n/a"} — ${num(entry.kcal)} kcal, ` +
     `P${num(entry.protein_g)} C${num(entry.carb_g)} F${num(entry.fat_g)}${note}`
   );
@@ -107,7 +115,7 @@ export function buildContext(db: Db, user: User, options: ContextOptions): strin
       lines.push("This user's frequent foods (food_id, usual portion):");
       for (const item of frequent) {
         const portion = foodSvc.describePortion(item.servings, item.serving_label, item.grams);
-        lines.push(`- #${item.food_id} ${item.name} — ${portion}`);
+        lines.push(`- #${item.food_id} ${flat(item.name)} — ${flat(portion, 120)}`);
       }
     }
   }

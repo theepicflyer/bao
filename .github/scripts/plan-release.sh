@@ -35,10 +35,21 @@ for pr in $prs; do
   grep -qx 'version/patch' <<<"$labels" && (( rank < 1 )) && rank=1
   grep -qx 'version/minor' <<<"$labels" && (( rank < 2 )) && rank=2
   grep -qx 'version/major' <<<"$labels" && rank=3
+  title="$(gh api "repos/$REPO/pulls/$pr" --jq '.title')"
+  # The body is read now, not as it was reviewed, and its author can edit it after the merge.
+  # Only the repository's own people may write the deploy steps; any other author's PR holds the
+  # release with a note instead of its text.
+  association="$(gh api "repos/$REPO/pulls/$pr" --jq '.author_association')"
+  case "$association" in
+    OWNER|MEMBER|COLLABORATOR) ;;
+    *)
+      notes+=$'\n'"### #$pr (by an outside author)"$'\n'"Read this PR on GitHub and do any deploy steps it needs; its text is not copied here."$'\n'
+      continue
+      ;;
+  esac
   section="$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""' | tr -d '\r' \
     | awk '/^## +Deploy actions/{on=1; next} on && /^## /{on=0} on')"
   if [[ -n "$(tr -d '[:space:]' <<<"$section")" ]]; then
-    title="$(gh api "repos/$REPO/pulls/$pr" --jq '.title')"
     notes+=$'\n'"### #$pr $title"$'\n'"$section"$'\n'
   fi
 done

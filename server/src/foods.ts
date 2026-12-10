@@ -63,7 +63,11 @@ export interface SearchHit {
   alias_match: boolean;
 }
 
-export function search(db: Db, query: string, limit = 10, sources?: Source[]): SearchHit[] {
+/**
+ * `userId` ranks by how often that person logged each food. Each person's log is private, so
+ * another person's entries must not move what someone sees.
+ */
+export function search(db: Db, query: string, limit = 10, sources?: Source[], userId?: number): SearchHit[] {
   const q = query.trim();
   if (!q) return [];
   const best = new Map<number, number>();
@@ -98,7 +102,7 @@ export function search(db: Db, query: string, limit = 10, sources?: Source[]): S
     db
       .select({ food_id: entries.food_id, count: sql<number>`count(*)` })
       .from(entries)
-      .where(inArray(entries.food_id, ids))
+      .where(userId === undefined ? sql`0` : and(inArray(entries.food_id, ids), eq(entries.user_id, userId)))
       .groupBy(entries.food_id)
       .all()
       .map((r) => [r.food_id, r.count]),
@@ -243,11 +247,24 @@ export function getFood(db: Db, id: number, options: { includeDeleted?: boolean 
   return food;
 }
 
+/**
+ * Words people type for shared foods reach the other person's agent and MCP clients, so they stay
+ * one plain line: no newlines or control characters, and a bounded length.
+ */
+export function plainText(value: string, max: number): string {
+  return value.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, max).trim();
+}
+export const NAME_MAX = 120;
+const BRAND_MAX = 80;
+const ALIAS_MAX = 80;
+const LABEL_MAX = 60;
+const DESCRIPTION_MAX = 500;
+
 function cleanServings(servings: { label?: unknown; grams?: unknown; default?: unknown }[]): Serving[] {
   const out: Serving[] = [];
   const seen = new Set<string>();
   for (const s of servings) {
-    const label = String(s.label ?? "").trim();
+    const label = plainText(String(s.label ?? ""), LABEL_MAX);
     const grams = Number(s.grams ?? 0);
     if (!label || !(grams > 0)) throw new DomainError("each serving needs a label and grams > 0");
     const key = normalizeLabel(label);
@@ -267,7 +284,7 @@ function cleanServings(servings: { label?: unknown; grams?: unknown; default?: u
 function cleanAliases(aliases: string[]): string[] {
   const out: string[] = [];
   for (const raw of aliases) {
-    const a = raw.trim().toLowerCase();
+    const a = plainText(raw, ALIAS_MAX).toLowerCase();
     if (a && !out.includes(a)) out.push(a);
   }
   return out;
@@ -292,9 +309,9 @@ export function saveOurs(
   changes: ChangeLog = noChanges,
 ): { food: Food; created: boolean } {
   const values: Partial<typeof foods.$inferInsert> = {};
-  if (input.name != null) values.name = input.name.trim();
-  if (input.brand != null) values.brand = input.brand.trim() || null;
-  if (input.description != null) values.description = input.description.trim() || null;
+  if (input.name != null) values.name = plainText(input.name, NAME_MAX);
+  if (input.brand != null) values.brand = plainText(input.brand, BRAND_MAX) || null;
+  if (input.description != null) values.description = plainText(input.description, DESCRIPTION_MAX) || null;
   if (input.nutrients != null) {
     for (const n of NUTRIENTS) {
       if (!(n in input.nutrients)) continue;
