@@ -278,6 +278,113 @@ textarea {
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* Bao's ring (lib/burrow/Ring.svelte): outlined like a sticker, in a nutrient's own shape and colour. Past the
+	   target a second lap goes round in Burrow's macro-over (grape), which stands out against all four. */
+	.mk-ring {
+		position: relative;
+		display: inline-grid;
+		place-items: center;
+		width: var(--ring-size);
+		height: var(--ring-size);
+		flex: none;
+	}
+
+	.mk-ring > svg {
+		display: block;
+		overflow: visible;
+	}
+
+	.mk-ring > svg > path {
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.mk-ring__edge {
+		stroke: var(--outline);
+	}
+
+	.mk-ring__track {
+		stroke: var(--surface-sunk);
+	}
+
+	.mk-ring__fill {
+		stroke: var(--ring);
+	}
+
+	.mk-ring__over {
+		stroke: var(--macro-over);
+	}
+
+	.mk-ring__fill,
+	.mk-ring__over {
+		stroke-dasharray: var(--p) 100;
+	}
+
+	/* Placed at the middle of the outline's area (a drop's is low), by Ring. */
+	.mk-ring__center {
+		position: absolute;
+		translate: -50% -50%;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		text-align: center;
+	}
+
+	.mk-ring__num {
+		font: 600 20px/24px var(--font-display);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+
+	.mk-ring__of {
+		font: 400 11px/14px var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	.mk-ring-cell--big .mk-ring__num {
+		font-size: 40px;
+		line-height: 44px;
+	}
+
+	.mk-ring-cell--big .mk-ring__of {
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	/* Macros: a ring each for protein, carbs and fat, its symbol inside, its name and what's left under it. */
+	.mk-rings {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-2);
+	}
+
+	.mk-ring-cell {
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		gap: var(--space-1);
+		min-width: 0;
+		text-align: center;
+	}
+
+	.mk-ring-cell .mk-ring {
+		margin-bottom: var(--space-1);
+	}
+
+	.mk-ring-cell__name {
+		display: inline-flex;
+		align-items: center;
+		font: 600 14px/20px var(--font-sans);
+		color: var(--ink);
+	}
+
+	.mk-ring-cell--big .mk-ring-cell__name {
+		font-size: 16px;
+		line-height: 22px;
+	}
+
 	.mk-link {
 		color: var(--sky-text);
 		font-weight: 600;
@@ -592,21 +699,11 @@ textarea {
 	}
 }
 
-/* Motion. A screen's cards rise in one after another, bars grow, the sunflower opens, meters fill and numbers
+/* Motion. A screen's cards rise in one after another, bars grow, rings fill round and numbers
    count up (warren/web's Count); things move when they change, and the habitats have a little life in them. Svelte
    transitions for things added and removed later, gestures and screen changes come from warren/web (its motion.css
    is imported above; +layout.svelte runs the screen changes). Everything that moves sits behind no-preference: reduced motion gets none of it. */
 @layer components {
-	/* Widths through custom properties, so the motion below can start them at zero. */
-	.bh-meter__fill,
-	.bh-meter__extra {
-		width: var(--w);
-	}
-
-	.bh-meter__cap {
-		left: var(--w);
-	}
-
 	/* History's split of calories between the macros */
 	.mk-split {
 		flex: var(--grow) 0 0;
@@ -774,42 +871,18 @@ textarea {
 			transition: opacity 0.25s ease;
 		}
 
-		/* The sunflower opens, then its petals light up one by one round to the share eaten. */
-		.bh-ring--sunflower svg {
-			animation: mk-bloom 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+		/* Rings fill round from the top; past the target the over lap goes round after. */
+		.mk-ring__fill {
+			transition: stroke-dasharray 0.8s cubic-bezier(0.34, 1.2, 0.64, 1) 0.15s;
 		}
 
-		.bh-petal {
-			transition: fill 0.3s ease calc(250ms + var(--i) * 28ms);
-		}
-
-		@starting-style {
-			.bh-petal.is-on:not(.mk-returned *) {
-				fill: var(--sunny-soft);
-			}
-		}
-
-		/* Meters fill from empty, the sunflower at the end rolling along; past the target the stripes follow on. */
-		.bh-meter__extra {
-			transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s;
-		}
-
-		.bh-meter__cap svg {
-			rotate: calc(var(--p) * 1.5turn);
-			transition: rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+		.mk-ring__over {
+			transition: stroke-dasharray 0.5s cubic-bezier(0.34, 1.2, 0.64, 1) 0.9s;
 		}
 
 		@starting-style {
-			:is(.bh-meter__fill, .bh-meter__extra):not(.mk-returned *) {
-				width: 0;
-			}
-
-			.bh-meter__cap:not(.mk-returned *) {
-				left: 0;
-			}
-
-			.bh-meter__cap:not(.mk-returned *) svg {
-				rotate: 0turn;
+			:is(.mk-ring__fill, .mk-ring__over):not(.mk-returned *) {
+				stroke-dasharray: 0 100;
 			}
 		}
 
@@ -962,7 +1035,6 @@ textarea {
 				.bh-trail__step,
 				.bh-peek__animal,
 				.bh-peek__paws,
-				.bh-ring--sunflower svg,
 				.mk-bar,
 				.mk-bar-dot,
 				.mk-draw,
@@ -974,13 +1046,6 @@ textarea {
 
 		.mk-returned .bh-empty > .bh-trace:not([role='dialog'] *) {
 			animation: mk-bob 3s ease-in-out infinite alternate;
-		}
-	}
-
-	/* Burrow's own reduced-motion list leaves out the meter's sunflower cap. */
-	@media (prefers-reduced-motion: reduce) {
-		.bh-meter__cap {
-			transition: none;
 		}
 	}
 
@@ -1055,14 +1120,6 @@ textarea {
 	@keyframes mk-peek-up {
 		from {
 			translate: 0 60%;
-		}
-	}
-
-	@keyframes mk-bloom {
-		from {
-			opacity: 0;
-			scale: 0.4;
-			rotate: -90deg;
 		}
 	}
 

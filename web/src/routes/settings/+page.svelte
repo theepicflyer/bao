@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import Field from '#lib/burrow/Field.svelte';
 	import Icon from '#lib/burrow/Icon.svelte';
+	import Fact from '#lib/burrow/Fact.svelte';
 	import TrailPath from '#lib/burrow/TrailPath.svelte';
 	import { Habitat } from 'warren/burrow';
 	import { ApiError, forgetData, haptic, loaded, patch, post } from 'warren/web';
@@ -170,7 +171,7 @@
 			<Field label="Fat" nutrient="fat" suffix="g" type="number" inputmode="numeric" min="0" bind:value={targets.fat_g} />
 		</div>
 		{#if macroKcal > 0}
-			<p class="small text-ink-muted">These macros add up to about {Math.round(macroKcal).toLocaleString('en-SG')} kcal.</p>
+			<p><Fact before="Your macros add up to about" value="{Math.round(macroKcal).toLocaleString('en-SG')} kcal" /></p>
 		{/if}
 		<button class="bh-btn wn-press bh-btn--primary w-full" onclick={save} disabled={busy}>Save targets</button>
 	</section>

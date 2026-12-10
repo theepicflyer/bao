@@ -93,6 +93,7 @@
 		<MacrosCard
 			title="Average macros"
 			note="A day, over logged days"
+			average
 			protein={avg('protein_g')}
 			carbs={avg('carb_g')}
 			fat={avg('fat_g')}
@@ -125,8 +126,10 @@
 				{#each parts as p (p.label)}
 					<div>
 						<div class="label"><NutrientIcon kind={p.kind} size={14} />{p.label}</div>
-						<div class="body-strong tabular mt-0.5"><Count value={(p.kcal / total) * 100} />%</div>
-						{#if targetTotal > 0}<div class="small tabular text-ink-muted">target {Math.round((p.target / targetTotal) * 100)}%</div>{/if}
+						<!-- the share, then the target's share: value / target -->
+						<div class="body-strong tabular mt-0.5">
+							<Count value={(p.kcal / total) * 100} />%{#if targetTotal > 0}<span class="small font-normal text-ink-muted">{` / ${Math.round((p.target / targetTotal) * 100)}%`}</span>{/if}
+						</div>
 					</div>
 				{/each}
 			</div>

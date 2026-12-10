@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import DaySummary from '#lib/components/DaySummary.svelte';
 	import MacrosCard from '#lib/components/MacrosCard.svelte';
 	import MealSection from '#lib/components/MealSection.svelte';
 	import EntrySheet from '#lib/components/EntrySheet.svelte';
@@ -146,7 +145,7 @@
 	{/snippet}
 
 	{#snippet macros(d: Day)}
-		<MacrosCard protein={d.totals.protein_g ?? 0} carbs={d.totals.carb_g ?? 0} fat={d.totals.fat_g ?? 0} targets={d.targets} />
+		<MacrosCard kcal={d.totals.kcal ?? 0} protein={d.totals.protein_g ?? 0} carbs={d.totals.carb_g ?? 0} fat={d.totals.fat_g ?? 0} targets={d.targets} />
 	{/snippet}
 
 	<div class="mk-page">
@@ -158,19 +157,14 @@
 			<div class="grid grid-cols-2 items-start gap-8 pt-6 pb-16 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:pb-6 xl:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] xl:gap-10 transition-opacity {day.date !== date ? 'opacity-50' : ''}">
 				<!-- over the meals, so Bao's sheet (opened from here on desktop) isn't drawn under them -->
 				<div class="relative z-10 grid gap-8 [@media(min-height:780px)]:sticky [@media(min-height:780px)]:top-6">
-					<!-- desktop: Bao's button right under the sunflower, in view without scrolling; outside the
-					     keyed blocks, so changing day doesn't remount the chat -->
-					{#key day.date}
-						<div in:fly={{ x: dir * 32, duration: 320 }}>
-							<DaySummary totals={day.totals} targets={day.targets} />
-						</div>
-					{/key}
-					{#if wide.current}<Assistant {date} onchanged={refresh} inline />{/if}
 					{#key day.date}
 						<div in:fly={{ x: dir * 32, duration: 320 }}>
 							{@render macros(day)}
 						</div>
 					{/key}
+					<!-- desktop: Bao's button right under the day's rings; outside the keyed block, so changing day
+					     doesn't remount the chat -->
+					{#if wide.current}<Assistant {date} onchanged={refresh} inline />{/if}
 				</div>
 				<!-- Bao's crumbs wind down behind the meals, strongest up to the next one -->
 				{#key day.date}
@@ -186,9 +180,8 @@
 				<!-- another day slides in from the side it came from, and everything on it grows in again -->
 				{#key day.date}
 					<div in:fly={{ x: dir * 32, duration: 320 }}>
-						<DaySummary totals={day.totals} targets={day.targets} />
-						<!-- Bao's crumbs wind down from the sunflower behind the cards, strongest up to the next meal -->
-						<TrailPath kind="crumbs" from={0.5} to={0.3} seed={1} class="grid gap-9 pt-9">
+						<!-- Bao's crumbs wind down behind the cards, strongest up to the next meal -->
+						<TrailPath kind="crumbs" from={0.5} to={0.3} seed={1} class="grid gap-9 pt-6">
 							{@render macros(day)}
 							{@render meals(day)}
 						</TrailPath>
