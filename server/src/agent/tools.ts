@@ -1,7 +1,7 @@
 /**
  * Bao's tools. The first eight are the in-app agent's: they return compact text, which costs
- * fewer tokens than JSON. The rest are read-only tools for MCP clients (an analysis agent on
- * claude.ai), which return data.
+ * fewer tokens than JSON. The rest are for MCP clients (Claude on claude.ai), which return data:
+ * reads, and writes to the signed-in person's log, targets and the household foods.
  */
 import { inArray } from "drizzle-orm";
 import { defineTool, DomainError, type Tool, type ToolContext, withImages } from "warren/server";
@@ -9,7 +9,7 @@ import { z } from "zod";
 import { addDays, daysBetween, g, logDay, parseDay, round } from "../dates.js";
 import * as foodSvc from "../foods.js";
 import * as logSvc from "../log.js";
-import { type Food, foods, MEALS, NUTRIENTS, type Nutrients, nutrientsOf } from "../schema.js";
+import { type Entry, type Food, foods, MEALS, NUTRIENTS, type Nutrients, nutrientsOf } from "../schema.js";
 import { dayLines, entryLine, entryLines, foodLine, totalLine } from "./context.js";
 import { clock, entryPhotos } from "./recall.js";
 
@@ -126,6 +126,56 @@ function perHundred(n: z.infer<typeof FoodNutrients>): Partial<Nutrients> {
   if (!n.serving_grams) throw new DomainError("basis per_serving needs serving_grams");
   const factor = 100 / n.serving_grams;
   return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, round(v * factor, 2)]));
+}
+
+const SaveFood = z.strictObject({
+  food_id: z.number().int().optional().describe("Omit to create a new food."),
+  name: z.string().optional(),
+  brand: z.string().optional(),
+  nutrients: FoodNutrients.optional(),
+  servings: z
+    .array(z.strictObject({ label: z.string(), grams: z.number().positive(), default: z.boolean().default(false) }))
+    .optional(),
+  remove_servings: z.array(z.string()).optional(),
+  aliases: z.array(z.string()).optional(),
+  remove_aliases: z.array(z.string()).optional(),
+});
+
+/** Create or edit a household food from save_food's input (the agent's and MCP's): servings and aliases merge on edit. */
+function saveFood(ctx: ToolContext, args: z.infer<typeof SaveFood>): { food: Food; created: boolean; problems: string[] } {
+  const nutrients = args.nutrients ? perHundred(args.nutrients) : null;
+  let servings: { label: string; grams: number; default?: boolean }[] | null = null;
+  let aliases: string[] | null = null;
+  if (args.food_id !== undefined) {
+    const current = foodSvc.getFood(ctx.db, args.food_id);
+    if (args.servings || args.remove_servings?.length) {
+      const byLabel = new Map(current.servings.map((s) => [foodSvc.normalizeLabel(s.label), { ...s }]));
+      for (const label of args.remove_servings ?? []) byLabel.delete(foodSvc.normalizeLabel(label));
+      for (const s of args.servings ?? []) {
+        if (s.default) for (const existing of byLabel.values()) existing.default = false;
+        const key = foodSvc.normalizeLabel(s.label);
+        byLabel.set(key, { label: s.label, grams: s.grams, default: s.default || Boolean(byLabel.get(key)?.default) });
+      }
+      servings = [...byLabel.values()];
+    }
+    if (args.aliases || args.remove_aliases?.length) {
+      const drop = new Set((args.remove_aliases ?? []).map((a) => a.trim().toLowerCase()));
+      aliases = [...current.aliases.filter((a) => !drop.has(a)), ...(args.aliases ?? [])];
+    }
+  } else {
+    servings = args.servings ?? [];
+    if (args.nutrients?.basis === "per_serving" && !servings.length) {
+      servings = [{ label: "serving", grams: args.nutrients.serving_grams!, default: true }];
+    }
+    aliases = args.aliases ?? [];
+  }
+  const { food, created } = foodSvc.saveOurs(
+    ctx.db,
+    ctx.user.id,
+    { food_id: args.food_id, name: args.name, brand: args.brand, nutrients, servings, aliases },
+    ctx.changes,
+  );
+  return { food, created, problems: nutrients ? labelProblems(nutrientsOf(food)) : [] };
 }
 
 const GET_ENTRIES_LIMIT = 60;
@@ -281,54 +331,11 @@ const agentTools: Tool[] = [
       "Create a household (Ours) food, or edit one by food_id. On edit, only pass what changes: " +
       "`servings` adds or updates servings by label, `aliases` adds aliases (an alias moves off any " +
       "other household food). Nutrients are per 100 g unless basis is per_serving.",
-    input: z.strictObject({
-      food_id: z.number().int().optional().describe("Omit to create a new food."),
-      name: z.string().optional(),
-      brand: z.string().optional(),
-      nutrients: FoodNutrients.optional(),
-      servings: z
-        .array(z.strictObject({ label: z.string(), grams: z.number().positive(), default: z.boolean().default(false) }))
-        .optional(),
-      remove_servings: z.array(z.string()).optional(),
-      aliases: z.array(z.string()).optional(),
-      remove_aliases: z.array(z.string()).optional(),
-    }),
+    input: SaveFood,
     writes: true,
     expose: ["agent"],
     run(ctx, args) {
-      const nutrients = args.nutrients ? perHundred(args.nutrients) : null;
-      let servings: { label: string; grams: number; default?: boolean }[] | null = null;
-      let aliases: string[] | null = null;
-      if (args.food_id !== undefined) {
-        const current = foodSvc.getFood(ctx.db, args.food_id);
-        if (args.servings || args.remove_servings?.length) {
-          const byLabel = new Map(current.servings.map((s) => [foodSvc.normalizeLabel(s.label), { ...s }]));
-          for (const label of args.remove_servings ?? []) byLabel.delete(foodSvc.normalizeLabel(label));
-          for (const s of args.servings ?? []) {
-            if (s.default) for (const existing of byLabel.values()) existing.default = false;
-            const key = foodSvc.normalizeLabel(s.label);
-            byLabel.set(key, { label: s.label, grams: s.grams, default: s.default || Boolean(byLabel.get(key)?.default) });
-          }
-          servings = [...byLabel.values()];
-        }
-        if (args.aliases || args.remove_aliases?.length) {
-          const drop = new Set((args.remove_aliases ?? []).map((a) => a.trim().toLowerCase()));
-          aliases = [...current.aliases.filter((a) => !drop.has(a)), ...(args.aliases ?? [])];
-        }
-      } else {
-        servings = args.servings ?? [];
-        if (args.nutrients?.basis === "per_serving" && !servings.length) {
-          servings = [{ label: "serving", grams: args.nutrients.serving_grams!, default: true }];
-        }
-        aliases = args.aliases ?? [];
-      }
-      const { food, created } = foodSvc.saveOurs(
-        ctx.db,
-        ctx.user.id,
-        { food_id: args.food_id, name: args.name, brand: args.brand, nutrients, servings, aliases },
-        ctx.changes,
-      );
-      const problems = nutrients ? labelProblems(nutrientsOf(food)) : [];
+      const { food, created, problems } = saveFood(ctx, args);
       const check = problems.length ? `\nThese numbers don't add up: ${problems.join("; ")}. Check the label again.` : "";
       return `${created ? "Created" : "Updated"} ${foodLine(food)}${check}`;
     },
@@ -443,13 +450,15 @@ function recallTools(timezone: string): Tool[] {
 // --- tools for MCP clients ------------------------------------------------------------------------
 
 export const MCP_INSTRUCTIONS =
-  "Read-only access to one person's food log from Bao, a calorie and macro tracker used in " +
+  "Access to one person's food log from Bao, a calorie and macro tracker used in " +
   "Singapore. Entries are grouped by date and meal (breakfast, lunch, dinner, snacks). Nutrients are " +
   "totals for the portion eaten: kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g, sodium_mg, " +
   "sat_fat_g (null when the source food has no value). A day with zero entries means nothing was " +
   "logged, not that nothing was eaten. Entries marked is_estimate were estimated (often from a photo) " +
   "rather than taken from a database food. Start with get_profile for targets, then get_daily_totals " +
-  "for trends and get_food_log for detail.";
+  "for trends and get_food_log for detail. The signed-in person's log can be changed with log_entries, " +
+  "update_entries and delete_entries (find foods with search_foods first), their targets with set_targets, " +
+  "and the household's shared foods with save_food and delete_food.";
 
 const MAX_RANGE_DAYS = 400;
 
@@ -488,6 +497,68 @@ function foodOut(food: Food) {
   };
 }
 
+/** An entry as MCP clients see it. */
+function entryOut(e: Entry) {
+  return {
+    id: e.id,
+    date: e.date,
+    meal: e.meal,
+    name: e.name,
+    food_id: e.food_id,
+    portion: foodSvc.describePortion(e.servings, e.serving_label, e.grams),
+    grams: e.grams,
+    is_estimate: e.is_estimate,
+    note: e.note,
+    ...rounded(nutrientsOf(e)),
+  };
+}
+
+const McpNewEntry = z.strictObject({
+  date: z.string().optional().describe("YYYY-MM-DD. Defaults to today (the day rolls over at 04:00)."),
+  meal,
+  food_id: z.number().int().optional().describe("A food from search_foods or list_household_foods."),
+  ...portion,
+  name: z.string().optional().describe("Required without a food_id; overrides the display name otherwise."),
+  kcal: z.number().min(0).optional().describe("Without a food_id: total kcal for the portion eaten."),
+  protein_g: z.number().min(0).optional().describe("Without a food_id: total protein for the portion."),
+  carb_g: z.number().min(0).optional().describe("Without a food_id: total carbs for the portion."),
+  fat_g: z.number().min(0).optional().describe("Without a food_id: total fat for the portion."),
+  note: z.string().optional(),
+});
+
+const McpEntryChange = z.strictObject({
+  entry_id: z.number().int().describe("The entry's id, from get_food_log."),
+  date: z.string().optional().describe("YYYY-MM-DD"),
+  meal: meal.optional(),
+  food_id: z.number().int().optional().describe("Swap the food; the portion is resolved against it."),
+  ...portion,
+  name: z.string().optional(),
+  kcal: z.number().min(0).optional().describe("Set total kcal; the entry becomes a custom estimate."),
+  protein_g: z.number().min(0).optional(),
+  carb_g: z.number().min(0).optional(),
+  fat_g: z.number().min(0).optional(),
+  note: z.string().optional().describe('Pass "" to clear it.'),
+});
+
+/** Run each item in its own savepoint; a bad item is reported and the rest still go through. */
+function batch<T, R>(ctx: ToolContext, items: T[], label: (item: T, i: number) => string, fn: (item: T) => R) {
+  const done: R[] = [];
+  const errors: string[] = [];
+  items.forEach((item, i) => {
+    try {
+      done.push(each(ctx, () => fn(item)));
+    } catch (err) {
+      if (!(err instanceof DomainError)) throw err;
+      errors.push(`${label(item, i)}: ${err.message}`);
+    }
+  });
+  return { done, errors };
+}
+
+function dayTotals(ctx: ToolContext, days: Iterable<string>) {
+  return [...new Set(days)].sort().map((day) => ({ date: day, ...logSvc.totals(logSvc.entriesBetween(ctx.db, ctx.user, day, day)) }));
+}
+
 function mcpTools(timezone: string): Tool[] {
   return [
     defineTool({
@@ -524,7 +595,9 @@ function mcpTools(timezone: string): Tool[] {
 
     defineTool({
       name: "get_food_log",
-      description: "Every logged item in a date range, grouped by date and meal, with per-item nutrients.",
+      description:
+        "Every logged item in a date range, grouped by date and meal, with per-item nutrients and the entry id " +
+        "that update_entries and delete_entries take.",
       input: range,
       writes: false,
       expose: ["mcp"],
@@ -546,15 +619,7 @@ function mcpTools(timezone: string): Tool[] {
         for (const e of items) {
           const meals = (days[e.date] ??= Object.fromEntries(MEALS.map((m) => [m, []])));
           const source = e.food_id === null ? undefined : sources.get(e.food_id);
-          (meals[e.meal] ??= []).push({
-            name: e.name,
-            portion: foodSvc.describePortion(e.servings, e.serving_label, e.grams),
-            grams: e.grams,
-            is_estimate: e.is_estimate,
-            source: source ? foodSvc.SOURCE_LABEL[source] : "custom",
-            note: e.note,
-            ...rounded(nutrientsOf(e)),
-          });
+          (meals[e.meal] ??= []).push({ ...entryOut(e), source: source ? foodSvc.SOURCE_LABEL[source] : "custom" });
         }
         return { days };
       },
@@ -583,6 +648,133 @@ function mcpTools(timezone: string): Tool[] {
       writes: false,
       expose: ["mcp"],
       run: (ctx) => ({ foods: foodSvc.oursFoods(ctx.db).map(foodOut) }),
+    }),
+
+    defineTool({
+      name: "log_entries",
+      description:
+        "Add items to the signed-in person's food log. Each item has a meal and either a food_id (from search_foods " +
+        "or list_household_foods, with an optional portion: servings of a serving label, or grams) or a name with " +
+        "kcal (and protein_g, carb_g, fat_g) as totals for what was eaten. Items are saved one by one: a bad item " +
+        "is reported in errors and the rest are still logged. Returns the new entries and each touched day's totals.",
+      input: z.strictObject({ entries: z.array(McpNewEntry).min(1).max(30) }),
+      writes: true,
+      expose: ["mcp"],
+      run(ctx, args) {
+        const today = logDay(ctx.now, timezone);
+        const { done, errors } = batch(ctx, args.entries, (_, i) => `item ${i + 1}`, (item) =>
+          logSvc.addEntry(ctx.db, ctx.user, {
+            day: item.date === undefined ? today : parseDay(item.date),
+            meal: item.meal,
+            food_id: item.food_id,
+            servings: item.servings,
+            serving: item.serving,
+            grams: item.grams,
+            name: item.name,
+            nutrients: estimate(item),
+            note: item.note,
+          }),
+        );
+        return { logged: done.map((e) => entryOut(e)), errors, day_totals: dayTotals(ctx, done.map((e) => e.date)) };
+      },
+    }),
+
+    defineTool({
+      name: "update_entries",
+      description:
+        "Change entries in the signed-in person's log (ids from get_food_log). Only pass the fields that change: " +
+        "move to another date or meal, change the portion (servings alone keeps the current serving label), swap " +
+        "the food, rename, or set nutrient totals (which makes it a custom estimate). Each update is saved on its own; " +
+        "a bad one is reported in errors. Returns the updated entries and each touched day's totals.",
+      input: z.strictObject({ updates: z.array(McpEntryChange).min(1).max(30) }),
+      writes: true,
+      expose: ["mcp"],
+      run(ctx, args) {
+        const days: string[] = [];
+        const { done, errors } = batch(ctx, args.updates, (u) => `#${u.entry_id}`, (u) => {
+          days.push(logSvc.getEntry(ctx.db, ctx.user, u.entry_id).date);
+          return logSvc.updateEntry(
+            ctx.db,
+            ctx.user,
+            u.entry_id,
+            {
+              day: u.date === undefined ? null : parseDay(u.date),
+              meal: u.meal,
+              food_id: u.food_id,
+              servings: u.servings,
+              serving: u.serving,
+              grams: u.grams,
+              name: u.name,
+              nutrients: estimate(u),
+              note: u.note,
+            },
+            { byHand: true },
+          );
+        });
+        return { updated: done.map((e) => entryOut(e)), errors, day_totals: dayTotals(ctx, [...days, ...done.map((e) => e.date)]) };
+      },
+    }),
+
+    defineTool({
+      name: "delete_entries",
+      description:
+        "Delete entries from the signed-in person's log (ids from get_food_log). Returns what was deleted, any ids " +
+        "that weren't found, and each touched day's totals.",
+      input: z.strictObject({ entry_ids: z.array(z.number().int()).min(1).max(30) }),
+      writes: true,
+      expose: ["mcp"],
+      run(ctx, args) {
+        const { done, errors } = batch(ctx, args.entry_ids, (id) => `#${id}`, (id) =>
+          logSvc.deleteEntry(ctx.db, ctx.user, id, { byHand: true }),
+        );
+        return { deleted: done.map((e) => entryOut(e)), errors, day_totals: dayTotals(ctx, done.map((e) => e.date)) };
+      },
+    }),
+
+    defineTool({
+      name: "save_food",
+      description:
+        "Create a household (Ours) food, or edit one by food_id. Household foods are shared by the household. On " +
+        "edit, only pass what changes: servings adds or updates servings by label, remove_servings drops them, " +
+        "aliases adds names it is also known by (an alias moves off any other household food), remove_aliases drops " +
+        "them. Nutrients are per 100 g unless basis is per_serving (then give serving_grams). Reference foods (SG " +
+        "FoodID, USDA) can't be edited. Returns the food and label_problems: numbers that don't add up, usually a misread label.",
+      input: SaveFood,
+      writes: true,
+      expose: ["mcp"],
+      run(ctx, args) {
+        const { food, created, problems } = saveFood(ctx, args);
+        return { created, food: foodOut(food), label_problems: problems };
+      },
+    }),
+
+    defineTool({
+      name: "delete_food",
+      description: "Delete a household (Ours) food. Entries already logged from it keep their values.",
+      input: z.strictObject({ food_id: z.number().int() }),
+      writes: true,
+      expose: ["mcp"],
+      run(ctx, args) {
+        return { deleted: foodOut(foodSvc.deleteOurs(ctx.db, args.food_id)) };
+      },
+    }),
+
+    defineTool({
+      name: "set_targets",
+      description:
+        "Set the signed-in person's daily targets. Only the targets passed change; pass null to clear one. Returns the targets.",
+      input: z.strictObject({
+        kcal: z.number().min(0).nullable().optional(),
+        protein_g: z.number().min(0).nullable().optional(),
+        carb_g: z.number().min(0).nullable().optional(),
+        fat_g: z.number().min(0).nullable().optional(),
+      }),
+      writes: true,
+      expose: ["mcp"],
+      run(ctx, args) {
+        logSvc.setTargets(ctx.db, ctx.user, args);
+        return { targets_per_day: logSvc.targets(ctx.db, ctx.user) };
+      },
     }),
   ];
 }
