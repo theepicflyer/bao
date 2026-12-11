@@ -1,5 +1,6 @@
 import net from "node:net";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { auditLog } from "warren/server";
 import * as logSvc from "../src/log.js";
 import { testBao } from "./helpers.js";
 
@@ -139,4 +140,18 @@ test("MCP clients create, edit and delete household foods, not reference ones", 
   expect(await call("save_food", { food_id: bao.foodId("Laksa"), name: "Mine" })).toEqual({ error: true, data: expect.stringContaining("reference data") });
   expect((await call("delete_food", { food_id: id })).data.deleted.name).toBe("Granola bar");
   expect((await call("list_household_foods")).data.foods).toEqual([]);
+});
+
+test("every change is in the audit log with who made it and how; reference foods are not", async () => {
+  const before = auditLog(bao.db, { limit: 1000 }).length;
+  const logged = (await call("log_entries", { entries: [{ date: "2026-11-05", meal: "dinner", name: "Soup", kcal: 150 }] })).data.logged[0];
+  await call("delete_entries", { entry_ids: [logged.id] });
+  const rows = auditLog(bao.db, { table: "entries", rowId: logged.id }).reverse();
+  expect(rows.map((r) => [r.via, r.detail, r.action, r.userId])).toEqual([
+    ["mcp", "log_entries", "insert", bao.user("Alice").id],
+    ["mcp", "delete_entries", "delete", bao.user("Alice").id],
+  ]);
+  expect(rows[1]!.before).toMatchObject({ name: "Soup", kcal: 150, date: "2026-11-05" });
+  expect(auditLog(bao.db, { limit: 1000 }).filter((r) => r.table === "foods" && r.after?.source !== "ours" && r.before?.source !== "ours")).toEqual([]);
+  expect(auditLog(bao.db, { limit: 1000 }).length).toBe(before + 2);
 });

@@ -106,7 +106,7 @@ It reads the old `makan.db` and photos and leaves them in place; delete them onc
 
 ### Connect Claude (optional)
 
-Sign in to Bao in a browser first. Then in claude.ai go to Settings → Connectors → Add custom connector and enter `https://bao.example.com/mcp`. Claude can then read your profile, daily totals, food log and food list, and change them: log, edit and delete your entries, set your targets, and add, edit and delete household foods (which both of you share). Each person only sees and changes their own log. Changes made over the connector can't be undone from the app; review what Claude proposes.
+Sign in to Bao in a browser first. Then in claude.ai go to Settings → Connectors → Add custom connector and enter `https://bao.example.com/mcp`. Claude can then read your profile, daily totals, food log and food list, and change them: log, edit and delete your entries, set your targets, and add, edit and delete household foods (which both of you share). Each person only sees and changes their own log. Changes made over the connector can't be undone from the app, but every change to the data, from the app, Bao's assistant or a connector, is kept in an audit log (`warren_audit`) with what it was before; review what Claude proposes.
 
 ## Food data
 

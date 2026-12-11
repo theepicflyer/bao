@@ -48,6 +48,9 @@ export function createBao(options: BaoOptions = {}): WarrenApp {
     name: "bao",
     config,
     migrations: MIGRATIONS,
+    // Every change, whoever makes it (app, agent, MCP, jobs), goes to warren_audit; reference foods are
+    // reloaded data, so only household foods are audited.
+    audit: ["entries", "profiles", "pins", "saved_meals", { table: "foods", when: (row) => `${row}.source = 'ours'` }],
     tools: baoTools(tz),
     agent: baoAgent(tz),
     mcpInstructions: MCP_INSTRUCTIONS,
