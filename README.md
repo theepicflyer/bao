@@ -29,7 +29,7 @@ You host it yourself. It runs as one Docker container, and you install it on you
 - **Two people, separate logs.** You share the food list, but each person has their own log, targets and quick adds.
 - **A daily reminder** if you want one. It's a phone notification at the time you choose, and only when a main meal isn't logged yet. It works on Android in Chrome, and on iPhone (iOS 16.4 or later) once Bao is on your Home Screen.
 - **History.** Averages, daily calories against your target, macros per day and where your calories come from. On a laptop it spreads out into a dashboard covering 14, 30 or 90 days.
-- **Optional: connect it to Claude.** A read-only connector lets an assistant on claude.ai read your log and targets, for example to review your week.
+- **Optional: connect it to Claude.** A connector lets an assistant on claude.ai read and change your log and targets, for example to review your week or log a meal, and edit the household's foods.
 
 The look comes from Burrow, a small design system shared with the household's other apps: plain cards and numbers, with Bao the hamster and friends living around them. The day's calories are a big flower-shaped ring, with protein, carbs and fat as a square, a triangle and a drop under it; each fills round as you eat, and goes round again in purple past its target. It follows your phone's light or dark mode.
 
@@ -106,7 +106,7 @@ It reads the old `makan.db` and photos and leaves them in place; delete them onc
 
 ### Connect Claude (optional)
 
-Sign in to Bao in a browser first. Then in claude.ai go to Settings → Connectors → Add custom connector and enter `https://bao.example.com/mcp`. Claude can then read your profile, daily totals, food log and food list. It can't change anything, and each person only sees their own data.
+Sign in to Bao in a browser first. Then in claude.ai go to Settings → Connectors → Add custom connector and enter `https://bao.example.com/mcp`. Claude can then read your profile, daily totals, food log and food list, and change them: log, edit and delete your entries, set your targets, and add, edit and delete household foods (which both of you share). Each person only sees and changes their own log. Changes made over the connector can't be undone from the app, but every change to the data, from the app, Bao's assistant or a connector, is kept in an audit log (`warren_audit`) with what it was before; review what Claude proposes.
 
 ## Food data
 
