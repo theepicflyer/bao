@@ -16,6 +16,7 @@ node_modules/
 /web/build/
 
 # misc
+/screenshots/
 .DS_Store
 .playwright-mcp/
 /data/cache/

@@ -20,6 +20,7 @@ npm run evals -- --dry-run             # check and seed every eval case, free
 npm run evals -- --model claude-haiku-5-5 --effort low --reps 2   # paid: real API calls
 npm run evals:report                   # writes evals/results/summary.md
 cd web && npm run check && npm run build        # the web app; the server serves web/build
+cd web && npm run screenshot -- / /history      # PNGs of pages with made-up data, in screenshots/ (--dark, --size 1280x860)
 ```
 
 Evals cost real money (Haiku is ~$0.001/case, Opus ~$0.03/case). Run a subset with `--cases` or `--tags` while iterating. Cases from real use, including every photo case, are in `server/evals/prodCases.ts` with photos in `evals/photos/` (see `evals/README.md`).
@@ -79,5 +80,7 @@ A release is how work reaches production: the production server polls for new re
 ## Data
 
 `data/reference/` is a committed snapshot (`scripts/fetch_sgfoodid.py`, `scripts/fetch_usda.py`: standalone Python, run with `uv run --no-project`, the only Python left). SG FoodID nutrients are per 100 g of the edible part and drinks treat 1 ml as 1 g. Its licence requires the attribution notice shown on the Settings page (text in `manifest.json`). `aliases.json` maps hawker shorthand to reference foods; a name that no longer exists logs a warning at load.
+
+Use `npm run screenshot` to look at UI work and to show the change in its PR.
 
 Keep README.md, this file and evals/README.md current when behaviour changes. The repo is public: no real names, emails or hostnames in commits; use `example.com` and made-up data. The one exception is the eval cases from real use (`server/evals/prodCases.ts`, `evals/photos/`): each was vetted by the household before it went in, so add new ones only after the same review.
