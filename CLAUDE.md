@@ -20,6 +20,7 @@ npm run evals -- --dry-run             # check and seed every eval case, free
 npm run evals -- --model claude-haiku-5-5 --effort low --reps 2   # paid: real API calls
 npm run evals:report                   # writes evals/results/summary.md
 cd web && npm run check && npm run build        # the web app; the server serves web/build
+cd web && npm run screenshot -- / /history      # screenshots with made-up data (see Screenshots)
 ```
 
 Evals cost real money (Haiku is ~$0.001/case, Opus ~$0.03/case). Run a subset with `--cases` or `--tags` while iterating. Cases from real use, including every photo case, are in `server/evals/prodCases.ts` with photos in `evals/photos/` (see `evals/README.md`).
@@ -52,6 +53,17 @@ Warren's runner enforces these and its tests assert them; Bao's part is not to b
 - **Tool definitions are part of that prefix.** A change to a tool's schema or description changes what the model sees and resets the cache for everyone; run the evals after one.
 - **History is append-only.** Never edit a stored turn's messages.
 - Check `cache_read` in a turn's stored usage after any change to the prompt, context or tools.
+
+## Screenshots
+
+Every PR that changes what the app shows has screenshots of that change in its description. Take them with the repo's own command:
+
+- `cd web && npm run screenshot -- <path> ...` builds the web app, starts the server on a free port with a fresh database and dev login, signs in as Alex, logs two weeks of made-up meals, targets and a household food through the API (`seedAfterSignIn` in `web/scripts/screenshot.mjs`), and saves PNGs to `screenshots/` at the repo root (gitignored): one per path, size (`--size phone,desktop` or `WIDTHxHEIGHT`) and theme (`--theme dark` or `both`). `--click <selector>` clicks after the page loads (repeatable), e.g. to open a sheet; `--full` takes the whole page (fixed bars stay where they were on screen); `--prefix before` or `after` names a pair; `--serve` leaves the seeded app running for your own Playwright code. `--help` lists the rest. It needs `npm ci` in `server/` and `web/`; no Anthropic key, so Bao's agent doesn't answer.
+- The browser: Claude Code cloud sessions have Chrome (`CHROME_PATH`), which the script uses. Elsewhere it finds an installed Chrome or Playwright's Chromium (`npx playwright install chromium`); where there is none, `npm install --no-save @sparticuz/chromium` in `web/` gives it one.
+- Look at the screenshots after a UI change, before calling it done; they are how you check your own work.
+- Pick what shows the change, not every screen: a before/after pair when something changed (run the command with `--prefix before` in a worktree of `origin/main`, after `npm ci` there), the new screen alone when it is new, phone size unless the change is about the columns or the wide layout, dark as well only when the change touches colour. When the change needs data the seed lacks, add made-up data to `seedAfterSignIn`.
+- `cd web && npm run screenshot:publish -- <PR number> <png> ...` adds them to the `pr-visuals` branch (a folder per PR; never merge it or branch from it) and prints `<img>` tags for the description. Put a pair side by side in a two-column table headed Before and After.
+- A PR with nothing to see (server only, agent, evals, MCP, docs) has no screenshots.
 
 ## Releases and deploy
 
