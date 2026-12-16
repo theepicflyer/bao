@@ -226,9 +226,9 @@
 						{#snippet aside()}{#if d.entries}<NutrientIcon kind="energy" />{kcal(d.kcal)} kcal{/if}{/snippet}
 						<a href="/day/{d.date}" class="bh-card wn-press block py-3 no-underline hover:bg-surface-sunk">
 							{#if d.entries}
-								<span class="small block text-ink-muted"><MacroAmounts protein={d.protein_g} carbs={d.carb_g} fat={d.fat_g} /></span>
-								<span class="small mt-1 flex items-center gap-1 font-semibold text-sky-text">
-									{d.entries} item{d.entries === 1 ? '' : 's'}<Icon name="chevron-right" size={16} />
+								<span class="small flex items-center justify-between gap-3 text-ink-muted">
+									<MacroAmounts protein={d.protein_g} carbs={d.carb_g} fat={d.fat_g} />
+									<span>{d.entries} item{d.entries === 1 ? '' : 's'}</span>
 								</span>
 							{:else}
 								<span class="small flex items-center gap-1 text-ink-muted">
