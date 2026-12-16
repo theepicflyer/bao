@@ -112,7 +112,8 @@ async function seedAfterSignIn(api) {
       if (back === 0 && meal === "dinner") continue;
       if (meal === "snacks" && next() < 0.4) continue;
       const choices = items.filter(([q]) => foods[q]);
-      for (let k = meal === "snacks" ? 1 : 2; k > 0 && choices.length; k--) {
+      const count = meal === "breakfast" ? 2 : meal === "snacks" ? 1 : next() < 0.35 ? 2 : 1;
+      for (let k = count; k > 0 && choices.length; k--) {
         const [q, grams] = choices.splice(Math.floor(next() * choices.length), 1)[0];
         await ok(await api.post("/api/entries", { data: { date, meal, food_id: foods[q], grams } }));
       }
