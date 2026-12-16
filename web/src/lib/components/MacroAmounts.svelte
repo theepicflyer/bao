@@ -21,6 +21,7 @@
 		carbs,
 		fat,
 		kcal,
+		size = 14,
 		class: cls = ''
 	}: {
 		protein: number | null | undefined;
@@ -28,6 +29,8 @@
 		fat: number | null | undefined;
 		/** Leave out for no kcal cell; null shows a dash. */
 		kcal?: number | null;
+		/** The symbols' size: 14 in tables, 12 on a row's quiet line. */
+		size?: number;
 		class?: string;
 	} = $props();
 </script>
@@ -37,7 +40,7 @@
 	{@const text = kind === 'energy' ? kcalText(value) : grams(value)}
 	{@const [name, unit] = NAME[kind]}
 	<span class="bh-num bh-num--{kind} {kind === 'energy' ? 'bh-num--k' : ''}" title="{name}: {none ? 'not known' : `${text} ${unit}`}">
-		<NutrientIcon {kind} size={14} />
+		<NutrientIcon {kind} {size} />
 		<span class="bh-sr">{name} </span>
 		<span class="bh-num__val {none ? 'is-none' : ''}">{text}</span>
 		<span class="bh-sr">{none ? ' not known' : ` ${unit}`}</span>

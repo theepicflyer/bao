@@ -1,14 +1,13 @@
 <script lang="ts">
 	import Ring from '../burrow/Ring.svelte';
-	import Fact from '../burrow/Fact.svelte';
 	import NutrientIcon, { type Nutrient } from './NutrientIcon.svelte';
 	import { Count } from 'warren/web';
 	import type { Targets } from '../types.ts';
 	import { grams, kcal as kcalText } from '../format.ts';
 
 	/* Calories (when given) big and centred, protein, carbs and fat in a row under them: each a ring in its own shape
-	   that fills round to its target, the amount inside, and under it the symbol, the name and a pebble with what's
-	   left or how far over. For an average over a range the pebble says under or over instead. */
+	   that fills round to its target, the amount inside over its target, and under it the symbol and the name. Past
+	   the target the ring laps round again and the amount turns tomato (mint for protein, where over is good). */
 	let {
 		title = 'Calories and macros',
 		note,
@@ -46,16 +45,15 @@
 		{ kind: 'fat', label: 'Fat', value: Math.max(0, fat || 0), target: targets.fat_g, unit: 'g', text: grams, overIsGood: false }
 	]);
 	const target = (m: Item) => (m.target != null && m.target > 0 ? m.target : null);
-	// what's left (or over), in the numbers shown, so 65.4 of 65 g isn't "0 g over"
-	const left = (m: Item) => {
+	// over the target in the numbers shown, so 65.4 of 65 g isn't over
+	const over = (m: Item) => {
 		const t = target(m);
-		return t == null ? null : Math.round(t) - Math.round(m.value);
+		return t != null && Math.round(m.value) > Math.round(t);
 	};
 </script>
 
 {#snippet cell(m: Item, big: boolean)}
 	{@const t = target(m)}
-	{@const l = left(m)}
 	<div class="mk-ring-cell {big ? 'mk-ring-cell--big' : ''}">
 		<Ring
 			value={m.value}
@@ -65,17 +63,11 @@
 			stroke={big ? 20 : 11}
 			label="{m.label}: {m.text(m.value)} {m.unit}{t ? ` of a ${m.text(t)} ${m.unit} target` : ''}"
 		>
-			<span class="mk-ring__num"><Count value={m.value} format={m.text} /></span>
+			<span class="mk-ring__num {over(m) ? (m.overIsGood ? 'is-good' : 'is-over') : ''}"><Count value={m.value} format={m.text} /></span>
 			<span class="mk-ring__of">{t ? `of ${m.text(t)} ${m.unit}` : m.unit}</span>
 		</Ring>
 		<span class="mk-ring-cell__name"><NutrientIcon kind={m.kind} size={big ? 16 : 14} />{m.label}</span>
-		{#if l == null}
-			{#if big && !average}<a class="bh-btn wn-press bh-btn--secondary bh-btn--sm mt-1" href="/settings">Set a daily target</a>{/if}
-		{:else if l < 0}
-			<Fact large={big} tone={m.overIsGood ? 'in' : 'out'} value="{m.text(-l)} {m.unit}" after="over" />
-		{:else}
-			<Fact large={big} value="{m.text(l)} {m.unit}" after={average ? 'under' : 'left'} />
-		{/if}
+		{#if t == null && big && !average}<a class="bh-btn wn-press bh-btn--secondary bh-btn--sm mt-1" href="/settings">Set a daily target</a>{/if}
 	</div>
 {/snippet}
 

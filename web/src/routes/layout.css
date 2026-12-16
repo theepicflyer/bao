@@ -343,6 +343,14 @@ textarea {
 		color: var(--ink-muted);
 	}
 
+	.mk-ring__num.is-over {
+		color: var(--tomato-text);
+	}
+
+	.mk-ring__num.is-good {
+		color: var(--mint-text);
+	}
+
 	.mk-ring-cell--big .mk-ring__num {
 		font-size: 40px;
 		line-height: 44px;
@@ -409,8 +417,98 @@ textarea {
 		vertical-align: 0;
 	}
 
-	/* Food rows in a list (FoodRow): the hairline between rows starts after the tile, so it is drawn on the
-	   body, which holds the row's padding. */
+	/* A food row (FoodRow), laid out like Cache's: a light tile, then the name as the one loud thing over a quiet
+	   line (the portion, then the macros small), and the kcal alone at the end. */
+	.mk-food {
+		align-items: center;
+	}
+
+	.mk-food .bh-row__tile {
+		width: 40px;
+		height: 40px;
+		border: 0;
+		border-radius: 10px;
+		background: var(--surface-sunk);
+	}
+
+	.mk-food__main {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: var(--space-3);
+		min-width: 0;
+	}
+
+	.mk-food .bh-row__body {
+		gap: 1px;
+	}
+
+	.mk-food__head {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+	}
+
+	.mk-food .bh-row__title {
+		min-width: 0;
+		font-weight: 600;
+	}
+
+	.mk-food__sub {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		font: 400 13px/18px var(--font-sans);
+		color: var(--ink-muted);
+	}
+
+	.mk-food__portion {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.mk-food__sub .bh-macros {
+		gap: 8px;
+	}
+
+	.mk-food__sub .bh-num {
+		width: auto;
+		gap: 3px;
+		font: inherit;
+		color: inherit;
+	}
+
+	.mk-food__kcal {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 4px;
+		font: 500 16px/22px var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+		white-space: nowrap;
+	}
+
+	.mk-food__kcal .mk-nutrient {
+		margin: 0;
+		vertical-align: 0;
+	}
+
+	.mk-food__kcal .is-none {
+		color: var(--ink-muted);
+	}
+
+	.mk-food.is-removed .mk-food__kcal {
+		opacity: 0.55;
+	}
+
+	/* In a list the hairline between rows starts after the tile, so it is drawn on the part beside it, which holds
+	   the row's padding. */
 	.mk-rows > li + li:has(.mk-food) {
 		border-top: 0;
 	}
@@ -419,20 +517,28 @@ textarea {
 		padding-block: 0;
 	}
 
-	.mk-rows .mk-food .bh-row__tile {
-		margin-top: 10px;
-	}
-
-	.mk-rows .mk-food .bh-row__body {
+	.mk-rows .mk-food .mk-food__main {
 		padding: 10px 0;
 	}
 
-	.mk-rows > li + li .mk-food .bh-row__body {
+	.mk-rows > li + li .mk-food .mk-food__main {
 		border-top: var(--border-hair) solid var(--line);
 	}
 
-	.mk-food .bh-row__title {
-		min-width: 0;
+	/* A logged meal's calories, quiet beside its name. */
+	.mk-meal-kcal {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-right: auto;
+		font: 600 14px/20px var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	.mk-meal-kcal .mk-nutrient {
+		margin: 0;
+		vertical-align: 0;
 	}
 
 	/* a linked food row in the chat's change card keeps the press area's inset (Burrow resets row padding there) */
