@@ -6,23 +6,26 @@ Everything here is public, photos included, so you can run the tests yourself an
 
 ## Results
 
-91 cases, run on 2026-11-11 at low effort. Haiku ran each case three times, Sonnet twice, Opus once.
+94 cases, run on 2026-12-22 at low effort. Haiku ran each case three times, Sonnet twice, each Opus once.
 
 | model | all cases | everyday text | real mistakes | photos | photo calories off by | cost per case |
 |---|---|---|---|---|---|---|
-| Claude Haiku 5.5 (Bao's default) | 83% | 97% | 73% | 70% | 12% | $0.0010 |
-| Claude Sonnet 5.5 | 88% | 100% | 82% | 74% | 13% | $0.0146 |
-| Claude Opus 5.5 | 93% | 100% | 89% | 88% | 10% | $0.0291 |
+| Claude Haiku 5.5 (Bao's default) | 81% | 97% | 70% | 63% | 20% | $0.0010 |
+| Claude Sonnet 5.6 | 86% | 97% | 84% | 70% | 20% | $0.0140 |
+| Claude Opus 5.5 | 90% | 100% | 85% | 80% | 14% | $0.0264 |
+| Claude Opus 5.6 | 89% | 100% | 83% | 80% | 12% | $0.0304 |
 
 What the columns mean:
 
-- **all cases**: the share of cases where every check passed, give or take about 5 points.
-- **everyday text**: 30 made-up messages of the kind people send every day.
+- **all cases**: the share of cases where every check passed, give or take 5 to 6 points.
+- **everyday text**: 32 made-up messages of the kind people send every day.
 - **real mistakes**: 46 cases built from times Bao got something wrong in real use. They are hard on purpose.
-- **photos**: 34 real photos of meals and nutrition labels.
+- **photos**: 35 cases on real photos of meals and nutrition labels.
 - **photo calories off by**: the typical gap between the calories Bao logged for a meal photo and a reference estimate (the median).
 
-All three models answer in about the same time: about 5 seconds for a typed message, 7 to 8 seconds for a photo.
+Opus 5.6 and Opus 5.5 are level on accuracy: one case apart, on one run each. Opus 5.6 costs about 15% more per case and replies sooner. Sonnet 5.6 beats Haiku on the real mistakes, but its calorie estimates from photos are no closer.
+
+A typical reply to a typed message takes 3.5 seconds on Haiku, 4.1 on Sonnet, 4.5 on Opus 5.6 and 5.2 on Opus 5.5. For a photo it is 7 to 8 seconds, or 9 on Opus 5.5.
 
 ### What changed
 
@@ -46,11 +49,11 @@ Effort is how much Claude thinks before it acts. Haiku was run at each level on 
 | medium | 80% | 67% | 82% | 63% | 18% | 5.0 s / 10.7 s | 8.7 s | $0.0011 |
 | high | 85% | 74% | 96% | 77% | 13% | 5.9 s / 13.6 s | 10.8 s | $0.0013 |
 
-Medium is no better than low. High does better on photos and on the real cases Bao used to get right, but its overall lead is within the margin of error and its replies are slower: about 3.5 seconds more for a photo. Bao stays on low. Opus at low effort scores higher than Haiku at high (93%) and is about as quick.
+Medium is no better than low. High does better on photos and on the real cases Bao used to get right, but its overall lead is within the margin of error and its replies are slower: about 3.5 seconds more for a photo. Bao stays on low. Opus 5.5 at low effort scored higher than Haiku at high (93%) and was about as quick.
 
 ## What gets tested
 
-**Everyday text (30 cases, made up).** For example:
+**Everyday text (32 cases, made up).** For example:
 
 - A whole day typed in hawker shorthand: "teh c siew dai", "milo peng", "supper ice kachang".
 - Counts and weights: "10 sticks of chicken satay and half a ketupat", "200g grilled chicken breast".
@@ -68,7 +71,7 @@ Medium is no better than low. High does better on photos and on the real cases B
 - "tau pok" (fried bean curd) was searched and came back as a poke bowl.
 - "half a bowl of briyani" was logged as half of a large restaurant plate.
 
-**Photos (34 cases, real).** Every photo sent to Bao in its first weeks of use: hawker plates, cai fan, restaurant sets, home cooking, a shared dinner, and nutrition labels. Labels must be saved exactly. Meals are checked for their main parts and for a total within about ±30% of a reference estimate.
+**Photos (35 cases, on real photos).** Every photo sent to Bao in its first weeks of use: hawker plates, cai fan, restaurant sets, home cooking, a shared dinner, and nutrition labels. Labels must be saved exactly. Meals are checked for their main parts and for a total within about ±30% of a reference estimate.
 
 ## Three photos from the set
 
@@ -79,29 +82,33 @@ Medium is no better than low. High does better on photos and on the real cases B
 <td width="33%"><img src="photos/photo36.jpg" alt="A table set for four with several Indian dishes to share"></td>
 </tr>
 <tr>
-<td valign="top"><b>"ayam bakar"</b><br>Should log the chicken, rice and sides, about 870 kcal.<br><b>Passes on every model.</b></td>
-<td valign="top"><b>"little slice of cheesecake"</b><br>Should be about 140 kcal. Haiku logs a bigger slice; Sonnet gets it right.<br><b>Fails on Haiku.</b></td>
-<td valign="top"><b>"my dinner, its all indian food and the drink is pokka green tea"</b><br>The table was shared by four, so one share is about 1,040 kcal. Bao now counts a share, but usually guesses the table was for two.<br><b>Still fails most of the time.</b></td>
+<td valign="top"><b>"ayam bakar"</b><br>Should log the chicken, rice and sides, about 870 kcal.<br><b>Passes on Haiku and Opus; Sonnet missed one of two.</b></td>
+<td valign="top"><b>"little slice of cheesecake"</b><br>Should be about 140 kcal. Sonnet and Opus log 210 to 240.<br><b>Passes only on Haiku, two times in three.</b></td>
+<td valign="top"><b>"my dinner, its all indian food and the drink is pokka green tea"</b><br>The table was shared by four, so one share is about 1,040 kcal. Bao counts a share, but often too large a one.<br><b>Passes on Opus 5.6, and one time in three on Haiku.</b></td>
 </tr>
 </table>
 
 ## Where it still goes wrong
 
-On Haiku, these still fail most of the time:
+Two cases failed every run on Sonnet and Opus, and nearly every run on Haiku:
 
-- a shared table of dishes, and "the rest was split into 4" for that dinner
-- a home portion smaller than a standard serving (a little slice of cheesecake, pancakes)
-- unagi hidden in home-made fried rice, read as mushroom
-- roasted chicken rice photographed as rice and chicken on separate plates, logged as plain rice
-- "egg tofu" matched to the database's steamed egg with tofu
-- a household food the user asks to change, where Bao changes the log entry instead
-- a fried chicken drumlet and fried pork, matched to the wrong cuts
+- "half boiled egg was half portion only, the rest was split into 4 portion": every other dish is split correctly, but half of the two eggs already logged is taken as one egg, where the case expects half an egg
+- a home-made hot plate tofu, logged as one dish where the case expects its ingredients
 
-Sonnet and Opus get most of the photo ones right. Opus got the shared table once; every model still misses "the rest was split into 4".
+On Haiku, these also fail most of the time:
+
+- a shared table of dishes
+- unagi hidden in home-made fried rice
+- chicken rice photos, with a total outside the expected range or the wrong dish
+- a request to change both a household food and today's entry
+- a bakery's pork floss bun, logged too small
+- a prawn logged too big and fried pork too small, in the same meal
+
+Opus 5.6 passed all of these on its one run. Its other misses are mostly photo portions, several of them just past the limit.
 
 ## Run it yourself
 
-Every run except `--dry-run` calls the Anthropic API and costs money: about $0.09 for the whole set on Haiku, about $2.70 on Opus. Set `ANTHROPIC_API_KEY` in your environment first, and run these from `server/`.
+Every run except `--dry-run` calls the Anthropic API and costs money: about $0.09 for the whole set on Haiku, about $2.90 on Opus 5.6. Set `ANTHROPIC_API_KEY` in your environment first, and run these from `server/`.
 
 ```bash
 npm run evals -- --dry-run                                        # check every case, free
@@ -150,6 +157,21 @@ Photo references are a reviewer's estimate from the photo, not weighed meals. Tr
 ## Earlier results
 
 These ran on an older version of the test set, so they aren't comparable with the table above. They're kept because they explain Bao's current settings.
+
+<details>
+<summary>Haiku 5.5, Sonnet 5.5 and Opus 5.5 (2026-11-11)</summary>
+
+Before Bao moved to Warren, and before three of the cases were added.
+
+91 cases, run on 2026-11-11 at low effort. Haiku ran each case three times, Sonnet twice, Opus once.
+
+| model | all cases | everyday text | real mistakes | photos | photo calories off by | cost per case |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 (Bao's default) | 83% | 97% | 73% | 70% | 12% | $0.0010 |
+| Claude Sonnet 5.5 | 88% | 100% | 82% | 74% | 13% | $0.0146 |
+| Claude Opus 5.5 | 93% | 100% | 89% | 88% | 10% | $0.0291 |
+
+</details>
 
 <details>
 <summary>Effort levels and prompt caching (2026-10-21)</summary>
