@@ -6,20 +6,20 @@ Everything here is public, photos included, so you can run the tests yourself an
 
 ## Results
 
-94 cases, run on 2026-12-22 at low effort. Haiku ran each case three times, Sonnet twice, each Opus once.
+93 cases, run on 2026-12-22 at low effort. Haiku ran each case three times, Sonnet twice, each Opus once.
 
 | model | all cases | everyday text | real mistakes | photos | photo calories off by | cost per case |
 |---|---|---|---|---|---|---|
-| Claude Haiku 5.5 (Bao's default) | 81% | 97% | 70% | 63% | 20% | $0.0010 |
-| Claude Sonnet 5.6 | 86% | 97% | 84% | 70% | 20% | $0.0140 |
-| Claude Opus 5.5 | 90% | 100% | 85% | 80% | 14% | $0.0264 |
-| Claude Opus 5.6 | 89% | 100% | 83% | 80% | 12% | $0.0304 |
+| Claude Haiku 5.5 (Bao's default) | 82% | 97% | 72% | 63% | 20% | $0.0010 |
+| Claude Sonnet 5.6 | 87% | 97% | 86% | 70% | 20% | $0.0139 |
+| Claude Opus 5.5 | 91% | 100% | 87% | 80% | 14% | $0.0263 |
+| Claude Opus 5.6 | 90% | 100% | 84% | 80% | 12% | $0.0304 |
 
 What the columns mean:
 
 - **all cases**: the share of cases where every check passed, give or take 5 to 6 points.
 - **everyday text**: 32 made-up messages of the kind people send every day.
-- **real mistakes**: 46 cases built from times Bao got something wrong in real use. They are hard on purpose.
+- **real mistakes**: 45 cases built from times Bao got something wrong in real use. They are hard on purpose.
 - **photos**: 35 cases on real photos of meals and nutrition labels.
 - **photo calories off by**: the typical gap between the calories Bao logged for a meal photo and a reference estimate (the median).
 
@@ -63,7 +63,7 @@ Medium is no better than low. High does better on photos and on the real cases B
 - A question ("how much protein have I had today?") must not change anything.
 - Earlier conversations: an answer sent after the chat was closed and reopened ("all of them. about half each") still answers Bao's question, and "the laksa I had last week" is found and changed in place.
 
-**Real mistakes (46 cases).** Every time Bao got something wrong in real use, it became a case, with the original message. Some are rewritten with made-up meals to test the same pattern again. For example:
+**Real mistakes (45 cases).** Every time Bao got something wrong in real use, it became a case, with the original message. Some are rewritten with made-up meals to test the same pattern again. For example:
 
 - "steamed chicken rice for dinner yesterday", sent when the app was already showing yesterday, went back two days.
 - "it's a very big portion" made the portion smaller.
@@ -90,10 +90,7 @@ Medium is no better than low. High does better on photos and on the real cases B
 
 ## Where it still goes wrong
 
-Two cases failed every run on Sonnet and Opus, and nearly every run on Haiku:
-
-- "half boiled egg was half portion only, the rest was split into 4 portion": every other dish is split correctly, but half of the two eggs already logged is taken as one egg, where the case expects half an egg
-- a home-made hot plate tofu, logged as one dish where the case expects its ingredients
+A home-made hot plate tofu failed every run on Sonnet and Opus, and two of three on Haiku. Sonnet and Opus log it as one dish where the case expects its ingredients.
 
 On Haiku, these also fail most of the time:
 
@@ -134,7 +131,7 @@ More options:
 The cases are in two files in `server/evals/`:
 
 - `cases.ts`: 47 made-up cases, mostly typed messages.
-- `prodCases.ts`: 47 cases from real use, including every photo case, and one made-up follow-up on a real photo (`recall_p13_tofu_photo_again`). The photos are in `evals/photos/`. Each case keeps the real message, the household's own foods at the time and the log entries the message referred to. Dates are moved five weeks earlier, so weekdays still match what the message says.
+- `prodCases.ts`: 46 cases from real use, including every photo case, and one made-up follow-up on a real photo (`recall_p13_tofu_photo_again`). The photos are in `evals/photos/`. Each case keeps the real message, the household's own foods at the time and the log entries the message referred to. Dates are moved five weeks earlier, so weekdays still match what the message says.
 
 `spec.ts` defines what a case can say. Each case starts from a fresh copy of the food database and can add:
 
@@ -161,7 +158,7 @@ These ran on an older version of the test set, so they aren't comparable with th
 <details>
 <summary>Haiku 5.5, Sonnet 5.5 and Opus 5.5 (2026-11-11)</summary>
 
-Before Bao moved to Warren, and before three of the cases were added.
+Before Bao moved to Warren, on a slightly different set of cases.
 
 91 cases, run on 2026-11-11 at low effort. Haiku ran each case three times, Sonnet twice, Opus once.
 

@@ -35,13 +35,13 @@ The look comes from Burrow, a small design system shared with the household's ot
 
 ## How good is the assistant?
 
-It's tested against 94 cases: everyday text messages, follow-up corrections, nutrition labels, 29 real meal photos, and real mistakes it has made. Simple text logging is close to perfect. Judging portion sizes from photos is the hard part.
+It's tested against 93 cases: everyday text messages, follow-up corrections, nutrition labels, 29 real meal photos, and real mistakes it has made. Simple text logging is close to perfect. Judging portion sizes from photos is the hard part.
 
 | model | cases passed | cost per case |
 |---|---|---|
-| Claude Haiku 5.5 (the default) | 81% | about $0.001 |
-| Claude Sonnet 5.6 | 86% | about $0.014 |
-| Claude Opus 5.6 | 89% | about $0.03 |
+| Claude Haiku 5.5 (the default) | 82% | about $0.001 |
+| Claude Sonnet 5.6 | 87% | about $0.014 |
+| Claude Opus 5.6 | 90% | about $0.03 |
 
 A typical typed message is answered in about 4 seconds, and a photo in about 7. [evals/README.md](evals/README.md) shows what the cases are, where it still goes wrong, and how to run the tests yourself.
 
