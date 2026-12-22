@@ -13,7 +13,7 @@ import * as logSvc from "../src/log.js";
 import { FakeClaude, say, testBao, turn, use } from "./helpers.js";
 
 test("every eval case is well formed", () => {
-  expect(CASES).toHaveLength(98);
+  expect(CASES).toHaveLength(97);
   expect(CASES.flatMap((c) => check(c).map((p) => `${c.id}: ${p}`))).toEqual([]);
   expect(CASES.filter((c) => c.tags.includes("meal")).every((c) => !c.strict_count)).toBe(true);
 });
