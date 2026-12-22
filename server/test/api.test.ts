@@ -113,6 +113,6 @@ test("quick adds: pins, saved meals, copying yesterday", async () => {
 
 test("usage and about", async () => {
   const alice = await testBao().as("Alice");
-  expect(await alice.get("/api/usage")).toEqual({ month_usd: 0, turns: 0, model: "claude-haiku-5-5" });
+  expect(await alice.get("/api/usage")).toEqual({ month_usd: 0, turns: 0, model: "claude-haiku-5-5", photo_model: "claude-haiku-5-5" });
   expect(await alice.get("/api/about")).toEqual({ version: "9.9.9", reference: {} });
 });

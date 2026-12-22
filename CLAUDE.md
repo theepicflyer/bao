@@ -51,6 +51,7 @@ Warren's runner enforces these and its tests assert them; Bao's part is not to b
 
 - **The system prompt is frozen text.** Never interpolate dates, names or data into `SYSTEM_PROMPT`; per-turn context goes into the user message (`buildContext`). This keeps the cached prefix byte-identical across people and turns.
 - **Tool definitions are part of that prefix.** A change to a tool's schema or description changes what the model sees and resets the cache for everyone; run the evals after one.
+- **The model is chosen per message.** With `AGENT_PHOTO_MODEL` set, a message with photos goes to it and everything else to `AGENT_MODEL`, always with the whole history (Warren's runner). So a prompt or tool change must work on both; run the evals with `--photo-model`. A turn's `usage` records its model and `duration_ms`.
 - **History is append-only.** Never edit a stored turn's messages.
 - Check `cache_read` in a turn's stored usage after any change to the prompt, context or tools.
 

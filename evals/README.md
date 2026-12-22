@@ -51,6 +51,19 @@ Effort is how much Claude thinks before it acts. Haiku was run at each level on 
 
 Medium is no better than low. High does better on photos and on the real cases Bao used to get right, but its overall lead is within the margin of error and its replies are slower: about 3.5 seconds more for a photo. Bao stays on low. Opus 5.5 at low effort scored higher than Haiku at high (93%) and was about as quick.
 
+### Haiku for text, Opus for photos
+
+With `AGENT_PHOTO_MODEL` set, a message that comes with a photo goes to that model and every other message to `AGENT_MODEL`, always with the whole conversation. Run on 2026-12-22 with Haiku 5.5 and Opus 5.5 at low effort:
+
+| | Haiku and Opus | Opus only |
+|---|---|---|
+| typed cases (58, twice) | 107 of 116 | not run |
+| cases that mix photo and typed messages (7) | 20 of 21 | 14 of 14 |
+| cost per mixed case | $0.033 | $0.065 |
+| typical reply to the second message | 4.3 s | 4.3 s |
+
+The one miss was a saved meal without its own name as an alias. Photo-only cases weren't rerun, because they reach Opus exactly as before.
+
 ## What gets tested
 
 **Everyday text (32 cases, made up).** For example:
@@ -110,6 +123,7 @@ Every run except `--dry-run` calls the Anthropic API and costs money: about $0.0
 ```bash
 npm run evals -- --dry-run                                        # check every case, free
 npm run evals -- --model claude-haiku-5-5 --effort low --reps 2   # everything, twice
+npm run evals -- --photo-model claude-opus-5-5 --name routed        # photos to Opus, the rest to Haiku
 npm run evals -- --tags photo --name haiku-photos                 # just the photos
 npm run evals -- --cases prod_p23_little_cheesecake --name try    # one case
 npm run evals:report                                              # summary table
@@ -121,7 +135,7 @@ More options:
 
 - `--tags` runs every case that has any of the listed tags, such as `text`, `photo`, `label`, `regression` or `baseline`.
 - `--cases` takes a comma-separated list of case ids.
-- `--model` and `--effort` choose the Claude model and effort level.
+- `--model` and `--effort` choose the Claude model and effort level. `--photo-model` sends messages with photos to another model.
 - `--reps` runs each case more than once.
 - `--no-cache` turns prompt caching off.
 - `--regrade` grades a saved run again without calling the API.
@@ -131,7 +145,7 @@ More options:
 The cases are in two files in `server/evals/`:
 
 - `cases.ts`: 47 made-up cases, mostly typed messages.
-- `prodCases.ts`: 46 cases from real use, including every photo case, and one made-up follow-up on a real photo (`recall_p13_tofu_photo_again`). The photos are in `evals/photos/`. Each case keeps the real message, the household's own foods at the time and the log entries the message referred to. Dates are moved five weeks earlier, so weekdays still match what the message says.
+- `prodCases.ts`: 50 cases: those from real use, including every photo case, and five made-up follow-ups on real photos (`recall_p13_tofu_photo_again` and the `followup_` cases, added after the results at the top). The photos are in `evals/photos/`. Each case keeps the real message, the household's own foods at the time and the log entries the message referred to. Dates are moved five weeks earlier, so weekdays still match what the message says.
 
 `spec.ts` defines what a case can say. Each case starts from a fresh copy of the food database and can add:
 

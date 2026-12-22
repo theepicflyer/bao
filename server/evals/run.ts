@@ -4,6 +4,7 @@
  *   npm run evals -- --model claude-haiku-5-5 --effort low --reps 2
  *   npm run evals -- --model claude-opus-5-5 --effort low --tags text
  *   npm run evals -- --model claude-haiku-5-5 --effort low --no-cache --name haiku-low-nocache
+ *   npm run evals -- --model claude-haiku-5-5 --photo-model claude-opus-5-5 --name routed
  *   npm run evals -- --dry-run          # check and seed every case, no API calls
  *
  * Each (case, rep) gets its own copy of a template database with the reference foods loaded.
@@ -388,8 +389,10 @@ async function runCase(c: Case, rep: number, config: AgentConfig, template: stri
     }
     const { grade: g, failures } = grade(db, c, user, ours, reply, first);
     const model = models.size === 1 ? [...models][0]! : [...models].sort().join(",");
-    if (model !== config.model) {
-      failures.push(`served by ${model}, requested ${config.model}`);
+    const photoModel = config.photoModel ?? config.model;
+    const requested = [...new Set(c.msgs.map((m) => (photosOf(m).length ? photoModel : config.model)))].sort().join(",");
+    if (model !== requested) {
+      failures.push(`served by ${model}, requested ${requested}`);
       g.pass = 0;
     }
     fs.writeFileSync(path.join(out, "traces", `${c.id}_rep${rep}.json`), JSON.stringify(trace(messages), null, 1));
@@ -501,6 +504,7 @@ async function main(): Promise<void> {
   const { values: args } = parseArgs({
     options: {
       model: { type: "string", default: "claude-haiku-5-5" },
+      "photo-model": { type: "string" }, // for messages with photos; default: --model
       effort: { type: "string", default: "low" },
       reps: { type: "string", default: "1" },
       tags: { type: "string", default: "" }, // comma list; a case runs if it has any of them
@@ -515,13 +519,14 @@ async function main(): Promise<void> {
   });
   const config: AgentConfig = {
     model: args.model,
+    photoModel: args["photo-model"],
     effort: args.effort as AgentConfig["effort"],
     maxTokens: 16000,
     cache: !args["no-cache"],
     cacheTtl: args["cache-ttl"] as AgentConfig["cacheTtl"],
     maxIterations: 8,
   };
-  const name = args.name ?? `${args.model.replace(/^claude-/, "")}-${args.effort}${args["no-cache"] ? "-nocache" : ""}`;
+  const name = args.name ?? `${args.model.replace(/^claude-/, "")}${args["photo-model"] ? `+${args["photo-model"].replace(/^claude-/, "")}` : ""}-${args.effort}${args["no-cache"] ? "-nocache" : ""}`;
   const out = path.join(RESULTS, name);
   if (args.regrade) return regrade(out);
 

@@ -179,6 +179,7 @@ export interface History {
 
 export interface Usage {
 	month_usd: number;
+	photo_model: string;
 	turns: number;
 	model: string;
 }
