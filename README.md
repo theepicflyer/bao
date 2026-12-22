@@ -47,7 +47,7 @@ A typical message is answered in about 5 seconds. [evals/README.md](evals/README
 
 ## What it costs to run
 
-You pay Anthropic for the assistant. On the default model a message costs about a tenth of a cent, which comes to well under a dollar a month for two people. Settings shows this month's spend. To use a different model, set `AGENT_MODEL` and `AGENT_EFFORT` in `.env`.
+You pay Anthropic for the assistant. On the default model a message costs about a tenth of a cent, which comes to well under a dollar a month for two people. Settings shows this month's spend. To use a different model, set `AGENT_MODEL` and `AGENT_EFFORT` in `.env`. Set `AGENT_PHOTO_MODEL` as well to send only the messages with photos to a stronger model: Haiku for text and Opus 5.5 for photos costs about $0.09 per photo message and a fraction of a cent for the rest.
 
 ## Set it up
 

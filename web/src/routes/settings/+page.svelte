@@ -216,7 +216,12 @@
 			</div>
 			<div class="bh-tags mt-2">
 				<span class="bh-tag">{usage.turns} message{usage.turns === 1 ? '' : 's'}</span>
-				<span class="bh-tag">{usage.model}</span>
+				{#if usage.photo_model === usage.model}
+					<span class="bh-tag">{usage.model}</span>
+				{:else}
+					<span class="bh-tag">Text: {usage.model}</span>
+					<span class="bh-tag">Photos: {usage.photo_model}</span>
+				{/if}
 			</div>
 		{:else}
 			<p class="body text-ink-muted">–</p>

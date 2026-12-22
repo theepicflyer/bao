@@ -400,6 +400,7 @@ export function routes(api: Hono<AppEnv>, ctx: AppContext, referenceDir: string)
       ),
       turns: rows.length,
       model: config.agent.model,
+      photo_model: config.agent.photoModel ?? config.agent.model,
     });
   });
 

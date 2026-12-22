@@ -862,6 +862,64 @@ export const CASES: Case[] = [
     total_kcal: ref_range(870),
     ref_kcal: 870,
   }),
+  // Made-up follow-ups on real photos, the kinds people send most. With --photo-model the photo and
+  // the follow-up are answered by different models over the same history.
+  Case(
+    "followup_p39_add_drink",
+    ["photo", "multi_turn", "photo_followup"],
+    [Msg("ayam bakar", { photo: "photo39.jpg" }), Msg("and an iced lemon tea")],
+    {
+      now: "2026-10-06T13:26",
+      log_date: "2026-10-06",
+      ours: ours_at("2026-10-06T05:26"),
+      check_dates: ["2026-10-06"],
+      expect: [
+        Item("ayam|chicken", "lunch", { from_first_turn: true }),
+        Item("tea", "lunch", { kcal: [40, 200] }),
+      ].concat(anything("lunch", 8)),
+    },
+  ),
+  Case(
+    "followup_p39_half_eaten",
+    ["photo", "edit", "multi_turn", "photo_followup"],
+    [Msg("ayam bakar", { photo: "photo39.jpg" }), Msg("only ate half of everything")],
+    {
+      now: "2026-10-06T13:26",
+      log_date: "2026-10-06",
+      ours: ours_at("2026-10-06T05:26"),
+      check_dates: ["2026-10-06"],
+      expect: [Item("ayam|chicken", "lunch", { from_first_turn: true })].concat(anything("lunch", 8)),
+      total_drop: [300, 570],
+    },
+  ),
+  Case(
+    "followup_p25_name_the_dish",
+    ["photo", "edit", "multi_turn", "photo_followup"],
+    [Msg("", { photo: "photo25.jpg" }), Msg("it's braised duck rice")],
+    {
+      now: "2026-09-28T18:21",
+      log_date: "2026-09-28",
+      ours: ours_at("2026-09-28T10:21"),
+      check_dates: ["2026-09-28"],
+      expect: [Item("duck", "dinner", { from_first_turn: true })].concat(anything("dinner", 5)),
+    },
+  ),
+  Case(
+    "followup_p25_shared_reopened",
+    ["photo", "edit", "multi_turn", "photo_followup"],
+    [
+      Msg("duck rice", { photo: "photo25.jpg" }),
+      Msg("shared the duck rice two ways actually, I had half", { new_thread: true }),
+    ],
+    {
+      now: "2026-09-28T18:21",
+      log_date: "2026-09-28",
+      ours: ours_at("2026-09-28T10:21"),
+      check_dates: ["2026-09-28"],
+      expect: [Item("duck", "dinner", { from_first_turn: true })].concat(anything("dinner", 5)),
+      total_drop: [250, 480],
+    },
+  ),
   // --- text ------------------------------------------------------------------------
   // "it's a very big portion" after the photo-34 log; read as a reduction (400 -> 220 g).
   Case("prod_t35_very_big_portion", ["text", "edit", R, "portion"], [Msg("it's a very big portion")], {
