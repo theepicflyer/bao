@@ -30,6 +30,6 @@
 	},
 	"dependencies": {
 		"@fontsource/nunito": "^5.3.1",
-		"warren": "github:theepicflyer/warren#b94e20003f62c09d04c8541c3d82df3c60e59185"
+		"warren": "github:theepicflyer/warren#9f1a0c016e42e12b4ee63989720bf5e3b08f6ce2"
 	}
 }

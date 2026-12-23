@@ -18,56 +18,69 @@ export const TOOL_LABEL: Record<string, string> = {
 	delete_food: 'Deleting food'
 };
 
-/** POST a message to the assistant and yield its server-sent events. No `threadId` starts a new conversation. */
+/** The server won't take this message as it is; sending it again by itself won't help. */
+export class Refused extends Error {}
+
+/**
+ * POST a message to the assistant and yield its server-sent events, `turn` first: from then on the
+ * server has the message and finishes it, whatever happens to this connection. Throws `Refused` when
+ * the server says no, and any other error when it can't be known whether the message arrived.
+ */
 export async function* sendTurn(
-	date: string,
-	text: string,
-	photos: Blob[],
-	threadId: number | null
+	message: { id: string; scope: string; text: string; photos: Blob[]; thread_id: number | null },
+	signal?: AbortSignal
 ): AsyncGenerator<AgentEvent> {
 	const form = new FormData();
-	form.set('scope', date);
-	form.set('text', text);
-	if (threadId != null) form.set('thread_id', String(threadId));
-	for (const photo of photos) form.append('photos', photo, 'photo.jpg');
+	form.set('client_id', message.id);
+	form.set('scope', message.scope);
+	form.set('text', message.text);
+	if (message.thread_id != null) form.set('thread_id', String(message.thread_id));
+	for (const photo of message.photos) form.append('photos', photo, 'photo.jpg');
 	const res = await fetch('/api/agent/turns', {
 		method: 'POST',
 		body: form,
 		headers: { 'X-Warren': '1' },
-		credentials: 'same-origin'
+		credentials: 'same-origin',
+		signal,
+		// Words go out even if the app closes this instant. Browsers allow that only for small requests.
+		keepalive: !message.photos.length && message.text.length < 10_000
 	});
 	if (!res.ok || !res.body) {
-		let message = `${res.status} ${res.statusText}`;
-		try {
-			const body = await res.json();
-			if (typeof body.detail === 'string') message = body.detail;
-		} catch {
-			/* not JSON */
-		}
-		yield { type: 'error', message };
-		return;
+		const detail = await res.json().then(
+			(body) => (typeof body?.detail === 'string' ? (body.detail as string) : null),
+			() => null
+		);
+		// Signed out, too many requests, or a proxy answering while the server restarts: later may work.
+		const later = [401, 408, 429].includes(res.status) || (res.status >= 500 && !detail);
+		const reason = detail ?? `${res.status} ${res.statusText}`;
+		throw later ? new Error(reason) : new Refused(reason);
 	}
 	const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
 	let buffer = '';
-	for (;;) {
-		const { value, done } = await reader.read();
-		if (done) break;
-		buffer += value;
-		let idx;
-		while ((idx = buffer.indexOf('\n\n')) >= 0) {
-			const chunk = buffer.slice(0, idx);
-			buffer = buffer.slice(idx + 2);
-			const data = chunk
-				.split('\n')
-				.filter((l) => l.startsWith('data:'))
-				.map((l) => l.slice(5).trimStart())
-				.join('\n');
-			if (!data) continue;
-			try {
-				yield JSON.parse(data) as AgentEvent;
-			} catch {
-				/* ignore malformed event */
+	let arrived = false;
+	try {
+		for (;;) {
+			const { value, done } = await reader.read();
+			if (done) break;
+			buffer += value;
+			let idx;
+			while ((idx = buffer.indexOf('\n\n')) >= 0) {
+				const chunk = buffer.slice(0, idx);
+				buffer = buffer.slice(idx + 2);
+				const data = chunk
+					.split('\n')
+					.filter((l) => l.startsWith('data:'))
+					.map((l) => l.slice(5).trimStart())
+					.join('\n');
+				if (!data) continue;
+				const event = JSON.parse(data) as AgentEvent;
+				if (event.type === 'turn') arrived = true;
+				else if (event.type === 'error' && !arrived) throw new Refused(event.message);
+				yield event;
 			}
 		}
+	} finally {
+		reader.cancel().catch(() => {});
 	}
+	if (!arrived) throw new Error('Connection lost');
 }

@@ -10,6 +10,7 @@
 	import BottomNav from '#lib/components/BottomNav.svelte';
 	import SideNav from '#lib/components/SideNav.svelte';
 	import { TABS, isTab } from '#lib/nav.ts';
+	import { messages } from '#lib/messages.svelte.ts';
 	import { session, toasts } from '#lib/state.svelte.ts';
 	import { onMount } from 'svelte';
 
@@ -49,6 +50,9 @@
 		void page.url;
 		return again;
 	});
+
+	// Whoever is signed in: messages to Bao they left unsent go now.
+	$effect(() => void messages.resume(session.me?.id ?? null));
 
 	onMount(async () => {
 		// a tapped reminder asks the open app to show its day (see the service worker)
