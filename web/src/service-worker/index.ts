@@ -1,5 +1,6 @@
 import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
+import { sendStored, SYNC_TAG } from '../lib/outbox.ts';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `bao-${version}`;
@@ -47,6 +48,11 @@ sw.addEventListener('fetch', (event) => {
 		event.respondWith(caches.match(req).then((hit) => hit ?? fetch(req)));
 	}
 });
+
+// A message to Bao that the app closed on: the browser wakes this up to send it, and again later while it fails.
+sw.addEventListener('sync', ((event: ExtendableEvent & { tag: string }) => {
+	if (event.tag === SYNC_TAG) event.waitUntil(sendStored());
+}) as EventListener);
 
 // Daily reminders: the server sends { title, body, url } (src/bao/reminders.py).
 sw.addEventListener('push', (event) => {

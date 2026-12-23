@@ -152,6 +152,8 @@ export interface TurnChange {
 
 export interface Turn {
 	id: number;
+	/** The id the web app gave the message (`Message.id` in outbox.ts). */
+	client_id: string | null;
 	user_text: string;
 	file_ids: number[];
 	reply_text: string;
@@ -163,8 +165,9 @@ export interface Turn {
 	changes: TurnChange[];
 	cost_usd: number;
 	created_at: string;
-	/** Set when listed with the day's earlier turns (GET /api/agent/turns). */
-	thread_id?: number;
+	thread_id: number;
+	/** What went wrong, when this tab saw it happen. */
+	error?: string | null;
 }
 
 export interface HistoryDay extends Nutrients {

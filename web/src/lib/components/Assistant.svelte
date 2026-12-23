@@ -7,13 +7,13 @@
 	import { Loader, Mascot, Peek, type Mood } from 'warren/burrow';
 	import { MEAL_LABEL, type Turn, type TurnChange } from '../types.ts';
 	import { get, post, put } from 'warren/web';
-	import { sendTurn, TOOL_LABEL } from '../agent.ts';
+	import { messages } from '../messages.svelte.ts';
 	import { prepareImage } from '../photo.ts';
 	import { parseReply, type Span } from '../reply.ts';
 	import { countText, dayLabel, portionText } from '../format.ts';
 	import { session, toasts } from '../state.svelte.ts';
 	import { tick } from 'svelte';
-	import { fly, haptic, scale } from 'warren/web';
+	import { fade, fly, haptic, scale } from 'warren/web';
 
 	let {
 		date,
@@ -26,14 +26,6 @@
 		inline?: boolean;
 	} = $props();
 
-	interface Pending {
-		text: string;
-		photoUrls: string[];
-		reply: string;
-		tool: string | null;
-		error: string | null;
-	}
-
 	let open = $state(false);
 	let text = $state('');
 	// Same limit as the server (MAX_PHOTOS in api.py).
@@ -42,28 +34,32 @@
 	let turns = $state<Turn[]>([]);
 	// The day's turns from earlier Bao sessions, shown above this one. Display only: the agent never sees them.
 	let earlier = $state<Turn[]>([]);
-	let pending = $state<Pending | null>(null);
-	let sending = $state(false);
 	let fileInput: HTMLInputElement | undefined = $state();
 	let cameraInput: HTMLInputElement | undefined = $state();
 	let textarea: HTMLTextAreaElement | undefined = $state();
 	let photoMenu = $state(false);
 	let end: HTMLDivElement | undefined = $state();
-	// Each time Bao opens is a new conversation; the server returns its id with the first turn.
+	// Each time Bao opens is a new conversation; the server returns its thread with the first turn.
 	let threadId = $state<number | null>(null);
-	let conversation = 0;
+	let conversation = $state(crypto.randomUUID() as string);
 	let shownDate = '';
 
 	// Bao, the app's host in Burrow, is the face of the assistant.
 	const when = $derived(dayLabel(date, session.me?.today ?? date));
+	// The day's messages without an outcome yet, this session's and any left from before.
+	const outgoing = $derived(messages.items.filter((i) => i.message.scope === date));
+	const sending = $derived(messages.items.some((i) => i.state === 'sending'));
 	const canSend = $derived(!sending && (text.trim().length > 0 || photos.length > 0));
-	const shownEarlier = $derived(earlier.filter((t) => t.thread_id !== threadId && !turns.some((x) => x.id === t.id)));
+	const shownEarlier = $derived(
+		earlier.filter(
+			(t) => t.thread_id !== threadId && !turns.some((x) => x.id === t.id) && !outgoing.some((i) => i.message.id === t.client_id)
+		)
+	);
 
 	function reset() {
-		conversation++;
+		conversation = crypto.randomUUID();
 		threadId = null;
 		turns = [];
-		pending = null;
 	}
 
 	$effect(() => {
@@ -167,48 +163,31 @@
 		photos.splice(i, 1);
 	}
 
-	async function send() {
+	function send() {
 		if (!canSend) return;
-		const d = date;
-		const conv = conversation;
-		const message = text.trim();
-		const images = photos.map((p) => p.blob);
-		pending = { text: message, photoUrls: photos.map((p) => p.url), reply: '', tool: null, error: null };
+		messages.send({ scope: date, text: text.trim(), photos: photos.map((p) => p.blob), conversation, thread_id: threadId });
+		photos.forEach((p) => URL.revokeObjectURL(p.url));
 		text = '';
 		photos = [];
-		sending = true;
 		pin();
-		try {
-			for await (const ev of sendTurn(d, message, images, threadId)) {
-				if (conv !== conversation || !pending) break;
-				if (ev.type === 'turn') {
-					threadId = ev.thread_id;
-				} else if (ev.type === 'text') {
-					pending.reply += ev.delta;
-					pending.tool = null;
-					scrollDown(false);
-				} else if (ev.type === 'tool') {
-					pending.tool = TOOL_LABEL[ev.name] ?? 'Working';
-				} else if (ev.type === 'changed') {
-					onchanged();
-				} else if (ev.type === 'done') {
-					if (ev.turn.changes.length) haptic('success');
-					turns = [...turns, ev.turn];
-					pending = null;
-					onchanged();
-					pin();
-				} else if (ev.type === 'error') {
-					pending.error = ev.message;
-					pending.tool = null;
-					onchanged();
-				}
-			}
-		} catch (err) {
-			if (pending) pending.error = (err as Error).message || 'Connection lost';
-		} finally {
-			sending = false;
-		}
 	}
+
+	// A finished turn takes its message's place: in this conversation, or among the day's earlier ones.
+	$effect(() =>
+		messages.onturn((turn, message) => {
+			if (message.scope !== date) return;
+			if (message.conversation === conversation) {
+				threadId = turn.thread_id;
+				turns = [...turns, turn];
+			} else earlier = [...earlier.filter((t) => t.id !== turn.id), turn].sort((a, b) => a.id - b.id);
+			pin();
+		})
+	);
+
+	// Follow the reply as it streams in, unless the person has scrolled up.
+	$effect(() => {
+		if (outgoing.some((i) => i.reply)) scrollDown(false);
+	});
 
 	// Undo and ratings work on earlier sessions' turns too.
 	function replace(updated: Turn) {
@@ -351,7 +330,7 @@
 			{onkeydown}
 			rows="1"
 			enterkeyhint="send"
-			placeholder={turns.length || pending ? 'Reply or correct something…' : 'Tell Bao what you ate'}
+			placeholder={turns.length || outgoing.length ? 'Reply or correct something…' : 'Tell Bao what you ate'}
 			aria-label="Message Bao"
 			class="body max-h-[120px] min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-ink outline-none placeholder:text-ink-muted focus-visible:outline-none"
 		></textarea>
@@ -466,7 +445,7 @@
 			<div class="flex max-w-[92%] items-end gap-2">
 				<Mascot character="bao" mood={replyMood(turn)} size={40} />
 				{#if turn.status === 'error'}
-					<div class="mk-bubble min-w-0 border-2 border-tomato-text font-semibold text-tomato-text">That one didn't go through. Try sending it again.</div>
+					<div class="mk-bubble min-w-0 border-2 border-tomato-text font-semibold text-tomato-text">{turn.error ?? "That one didn't go through. Try sending it again."}</div>
 				{:else}
 					<div class="mk-bubble mk-bubble--them min-w-0">
 						{#if turn.reply_text}{@render replyText(turn.reply_text)}{:else}…{/if}
@@ -543,7 +522,7 @@
 
 <Sheet bind:open title="Bao" {when} tall>
 	<div class="space-y-4 pt-1 pb-2">
-		{#if !shownEarlier.length && !turns.length && !pending}
+		{#if !shownEarlier.length && !turns.length && !outgoing.length}
 			<div class="bh-card bh-card--tint flex gap-3">
 				<Mascot character="bao" mood="happy" size={72} />
 				<div class="body min-w-0">
@@ -558,38 +537,55 @@
 			{#if i && turn.thread_id !== shownEarlier[i - 1].thread_id}<hr class="mk-session-break" />{/if}
 			{@render turnView(turn)}
 		{/each}
-		{#if shownEarlier.length && (turns.length || pending)}<hr class="mk-session-break" />{/if}
+		{#if shownEarlier.length && (turns.length || outgoing.length)}<hr class="mk-session-break" />{/if}
 		{#each turns as turn (turn.id)}
 			{@render turnView(turn)}
 		{/each}
-		{#if pending}
+		{#each outgoing as item (item.message.id)}
 			<!-- the message just sent rises into the chat -->
 			<div class="space-y-2" in:fly={{ y: 16, duration: 260 }}>
-				<div class="ml-auto flex max-w-[85%] flex-col items-end gap-1">
-					{@render sentPhotos(pending.photoUrls)}
-					{#if pending.text}
-						<div class="mk-bubble mk-bubble--me">{pending.text}</div>
+				<div class="ml-auto flex max-w-[85%] items-end justify-end gap-2">
+					{#if item.state === 'waiting'}
+						<span class="shrink-0 pb-2.5 text-ink-muted" in:fade={{ duration: 200 }}><Icon name="clock" size={18} label="Waiting to send" /></span>
 					{/if}
+					<div class="flex min-w-0 flex-col items-end gap-1">
+						{@render sentPhotos(item.photoUrls)}
+						{#if item.message.text}
+							<div class="mk-bubble mk-bubble--me">{item.message.text}</div>
+						{/if}
+					</div>
 				</div>
-				<div class="flex max-w-[92%] items-end gap-2">
-					{#if pending.error}
-						<Mascot character="bao" mood="worried" size={40} />
-						<div class="mk-bubble min-w-0 border-2 border-tomato-text font-semibold text-tomato-text">{pending.error}</div>
-					{:else}
+				{#if item.state === 'refused'}
+					<div>
+						<div class="flex max-w-[92%] items-end gap-2">
+							<Mascot character="bao" mood="worried" size={40} />
+							<div class="mk-bubble min-w-0 border-2 border-tomato-text font-semibold text-tomato-text">{item.error}</div>
+						</div>
+						<div class="mt-1 ml-12 flex items-center gap-1">
+							<button class="bh-btn wn-press bh-btn--ghost bh-btn--sm bh-btn--icon text-ink-muted" aria-label="Send again" onclick={() => messages.retry(item)}>
+								<Icon name="repeat" size={18} />
+							</button>
+							<button class="bh-btn wn-press bh-btn--ghost bh-btn--sm bh-btn--icon text-ink-muted" aria-label="Delete message" onclick={() => messages.discard(item)}>
+								<Icon name="trash" size={18} />
+							</button>
+						</div>
+					</div>
+				{:else if item.state === 'sending'}
+					<div class="flex max-w-[92%] items-end gap-2">
 						<Mascot character="bao" mood="busy" size={40} />
 						<div class="mk-bubble mk-bubble--them min-w-0">
-							{#if pending.reply}{@render replyText(pending.reply)}{/if}
-							{#if pending.tool || !pending.reply}
+							{#if item.reply}{@render replyText(item.reply)}{/if}
+							{#if item.tool || !item.reply}
 								<span class="flex items-center gap-2 text-ink-muted">
 									<Loader kind="crumbs" />
-									<span class="small">{pending.tool ? `${pending.tool}…` : 'Thinking…'}</span>
+									<span class="small">{item.tool ? `${item.tool}…` : 'Thinking…'}</span>
 								</span>
 							{/if}
 						</div>
-					{/if}
-				</div>
+					</div>
+				{/if}
 			</div>
-		{/if}
+		{/each}
 		<div bind:this={end}></div>
 	</div>
 	{#snippet footer()}
